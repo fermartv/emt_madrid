@@ -1,0 +1,6 @@
+FROM homeassistant/home-assistant:latest
+
+COPY docker/entrypoint-dev.sh /usr/local/bin/entrypoint-dev.sh
+RUN chmod +x /usr/local/bin/entrypoint-dev.sh
+
+ENTRYPOINT ["/usr/local/bin/entrypoint-dev.sh"]
