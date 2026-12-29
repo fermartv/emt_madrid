@@ -19,7 +19,6 @@ from homeassistant.components.emt_madrid.sensor import (
     ATTR_BUS_LONGITUDE,
     ATTR_LINE,
     ATTR_LINE_DESTINATION,
-    ATTR_LINE_DISTANCE,
     ATTR_LINE_END_TIME,
     ATTR_LINE_MAX_FREQ,
     ATTR_LINE_MIN_FREQ,
@@ -223,7 +222,6 @@ async def test_bus_line_sensor_extra_state_attributes(hass: HomeAssistant) -> No
     mock_line.end_time = "23:30"
     mock_line.max_frequency = 15
     mock_line.min_frequency = 5
-    mock_line.distance = 1200
 
     mock_bus_arrival = MagicMock()
     mock_bus_arrival.line = "1"
@@ -246,7 +244,6 @@ async def test_bus_line_sensor_extra_state_attributes(hass: HomeAssistant) -> No
 
     assert attrs[ATTR_NEXT_UP] == 8
     assert attrs[ATTR_LINE] == "1"
-    assert attrs[ATTR_LINE_DISTANCE] == 1200
     assert attrs[ATTR_LINE_DESTINATION] == "Cuatro Caminos"
     assert attrs[ATTR_LINE_ORIGIN] == "Pza. de Cibeles"
     assert attrs[ATTR_LINE_START_TIME] == "06:00"
@@ -383,7 +380,6 @@ async def test_bus_line_sensor_async_update(hass: HomeAssistant) -> None:
     mock_line.end_time = "23:30"
     mock_line.max_frequency = 15
     mock_line.min_frequency = 5
-    mock_line.distance = 1200
 
     mock_stop.stop_lines = [mock_line]
     mock_stop.bus_arrivals = []
@@ -414,7 +410,6 @@ async def test_bus_line_sensor_async_update(hass: HomeAssistant) -> None:
     mock_updated_line.end_time = "23:30"
     mock_updated_line.max_frequency = 15
     mock_updated_line.min_frequency = 5
-    mock_updated_line.distance = 1200
 
     mock_updated_stop.stop_lines = [mock_updated_line]
     mock_updated_stop.bus_arrivals = []
@@ -456,7 +451,6 @@ async def test_bus_line_sensor_async_update_no_arrivals(hass: HomeAssistant) -> 
     mock_line.end_time = "23:30"
     mock_line.max_frequency = 15
     mock_line.min_frequency = 5
-    mock_line.distance = 1200
 
     mock_stop.stop_lines = [mock_line]
     mock_stop.bus_arrivals = []
@@ -489,7 +483,6 @@ async def test_bus_line_sensor_async_update_no_arrivals(hass: HomeAssistant) -> 
     mock_updated_line.end_time = "23:30"
     mock_updated_line.max_frequency = 15
     mock_updated_line.min_frequency = 5
-    mock_updated_line.distance = 1200
 
     mock_updated_stop.stop_lines = [mock_updated_line]
     mock_updated_stop.bus_arrivals = []
@@ -532,7 +525,6 @@ async def test_extra_state_attributes_no_bus_arrivals(hass: HomeAssistant) -> No
     mock_line.end_time = "23:30"
     mock_line.max_frequency = 15
     mock_line.min_frequency = 5
-    mock_line.distance = 1200
 
     sensor = BusLineSensor(
         emt_client=mock_emt_client,
@@ -546,7 +538,6 @@ async def test_extra_state_attributes_no_bus_arrivals(hass: HomeAssistant) -> No
     attrs = sensor.extra_state_attributes
 
     assert attrs[ATTR_NEXT_UP] == 8
-    assert attrs[ATTR_LINE_DISTANCE] == 1200
     assert attrs[ATTR_BUS_LATITUDE] is None
     assert attrs[ATTR_BUS_LONGITUDE] is None
     assert attrs[ATTR_BUS_ID] is None
@@ -574,7 +565,6 @@ async def test_extra_state_attributes_next_arrival_none(hass: HomeAssistant) -> 
     mock_line.end_time = "23:30"
     mock_line.max_frequency = 15
     mock_line.min_frequency = 5
-    mock_line.distance = 1200
 
     sensor = BusLineSensor(
         emt_client=mock_emt_client,

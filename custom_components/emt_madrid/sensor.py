@@ -43,7 +43,6 @@ ATTR_LINE_START_TIME = "start_time"
 ATTR_LINE_END_TIME = "end_time"
 ATTR_LINE_MAX_FREQ = "max_frequency"
 ATTR_LINE_MIN_FREQ = "min_frequency"
-ATTR_LINE_DISTANCE = "distance"
 ATTR_BUS_LATITUDE = "bus_latitude"
 ATTR_BUS_LONGITUDE = "bus_longitude"
 ATTR_BUS_ID = "bus_id"
@@ -138,7 +137,6 @@ class BusLineSensor(Entity):
         return {
             ATTR_NEXT_UP: min(self._line.next_arrival, 45) if self._line.next_arrival is not None else None,
             ATTR_LINE: self._line.line_number,
-            ATTR_LINE_DISTANCE: self._line.distance if hasattr(self._line, 'distance') else None,
             ATTR_LINE_DESTINATION: self._line.destination,
             ATTR_LINE_ORIGIN: self._line.origin,
             ATTR_LINE_START_TIME: str(self._line.start_time) if self._line.start_time else None,
