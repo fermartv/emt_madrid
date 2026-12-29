@@ -430,6 +430,88 @@ async def test_bus_line_sensor_async_update(hass: HomeAssistant) -> None:
     assert sensor._line.next_arrival == 2
 
 
+async def test_bus_line_sensor_async_update_no_arrivals(hass: HomeAssistant) -> None:
+    """Test async_update when the API returns no arrivals (night case).
+
+    get_arrivals returns the Stop with
+    empty bus_arrivals and all lines with arrival/next_arrival set to None
+    instead of raising ArrivalsNotFoundError. The sensor must update to
+    None (unknown) instead of keeping the last known value.
+    """
+    mock_emt_client = AsyncMock()
+
+    # Initial stop and line with the last known arrival (daytime value)
+    mock_stop = MagicMock()
+    mock_stop.stop_id = 1234
+    mock_stop.stop_name = "Calle de Alzheimer"
+    mock_stop.stop_address = "Calle de Alzheimer, 63"
+
+    mock_line = MagicMock()
+    mock_line.line_number = "1"
+    mock_line.arrival = 5
+    mock_line.next_arrival = 3
+    mock_line.destination = "Cuatro Caminos"
+    mock_line.origin = "Pza. de Cibeles"
+    mock_line.start_time = "06:00"
+    mock_line.end_time = "23:30"
+    mock_line.max_frequency = 15
+    mock_line.min_frequency = 5
+    mock_line.distance = 1200
+
+    mock_stop.stop_lines = [mock_line]
+    mock_stop.bus_arrivals = []
+
+    sensor = BusLineSensor(
+        emt_client=mock_emt_client,
+        stop=mock_stop,
+        line=mock_line,
+        name="Test Sensor",
+        icon=DEFAULT_ICON,
+        stop_id=1234,
+    )
+
+    assert sensor.state == 5
+
+    # Night case: the API responds OK but with an empty Arrive list, so the
+    # fixed wrapper returns the stop without arrivals
+    mock_updated_stop = MagicMock()
+    mock_updated_stop.stop_id = 1234
+    mock_updated_stop.stop_name = "Calle de Alzheimer"
+    mock_updated_stop.stop_address = "Calle de Alzheimer, 63"
+
+    mock_updated_line = MagicMock()
+    mock_updated_line.line_number = "1"
+    mock_updated_line.arrival = None
+    mock_updated_line.next_arrival = None
+    mock_updated_line.destination = "Cuatro Caminos"
+    mock_updated_line.origin = "Pza. de Cibeles"
+    mock_updated_line.start_time = "06:00"
+    mock_updated_line.end_time = "23:30"
+    mock_updated_line.max_frequency = 15
+    mock_updated_line.min_frequency = 5
+    mock_updated_line.distance = 1200
+
+    mock_updated_stop.stop_lines = [mock_updated_line]
+    mock_updated_stop.bus_arrivals = []
+
+    mock_emt_client.get_arrivals.return_value = mock_updated_stop
+
+    await sensor.async_update()
+
+    # The sensor must not keep the stale value: state becomes None (unknown)
+    assert sensor.state is None
+    assert sensor._line.arrival is None
+    assert sensor._line.next_arrival is None
+
+    attrs = sensor.extra_state_attributes
+    assert attrs[ATTR_NEXT_UP] is None
+    assert attrs[ATTR_BUS_LATITUDE] is None
+    assert attrs[ATTR_BUS_LONGITUDE] is None
+    assert attrs[ATTR_BUS_ID] is None
+    assert attrs[ATTR_BUS_DISTANCE] is None
+    assert attrs[ATTR_BUS_ESTIMATE_SECONDS] is None
+
+
 async def test_extra_state_attributes_no_bus_arrivals(hass: HomeAssistant) -> None:
     """Test extra_state_attributes when stop has no bus arrivals."""
     mock_emt_client = MagicMock()
