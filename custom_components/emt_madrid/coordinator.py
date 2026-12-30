@@ -23,6 +23,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import (
     BIKES_UPDATE_INTERVAL,
     CONF_BUS_LINES,
+    CONF_SHOW_BUSES_ON_MAP,
     CONF_SHOW_ON_MAP,
     CONF_STOP_ID,
     DOMAIN,
@@ -30,6 +31,7 @@ from .const import (
     RATE_LIMIT_PAUSE,
     UPDATE_INTERVAL,
 )
+from .helpers import lines_by_number
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -107,11 +109,20 @@ class StopCoordinator(EMTCoordinator[Stop]):
         """Initialize the coordinator."""
         self.stop_id: int = subentry.data[CONF_STOP_ID]
         self.selected_lines: list[str] = subentry.data[CONF_BUS_LINES]
-        # The stops added before this option existed do not have it.
+        # The stops added before these options existed do not have them.
         self.show_on_map: bool = subentry.data.get(CONF_SHOW_ON_MAP, False)
+        self.show_buses_on_map: bool = subentry.data.get(CONF_SHOW_BUSES_ON_MAP, False)
         super().__init__(
             hass, entry, account, f"EMT stop {self.stop_id}", UPDATE_INTERVAL
         )
+
+    @property
+    def followed_lines(self) -> list[str]:
+        """Return the lines to follow that serve the stop, if they are known yet."""
+        if self.data is None:
+            return []
+        served = lines_by_number(self.data)
+        return [line for line in self.selected_lines or served if line in served]
 
     async def _async_request(self) -> Stop:
         return await self._account.get_arrivals(self.stop_id)

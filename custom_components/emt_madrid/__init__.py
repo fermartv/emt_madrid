@@ -7,11 +7,17 @@ from emt_madrid import EMTAccountClient, EMTError, InvalidCredentialsError
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN, SUBENTRY_TYPE_BIKE_STATION, SUBENTRY_TYPE_STOP
+from .const import (
+    ATTR_INCIDENTS,
+    DOMAIN,
+    LOCATION,
+    SUBENTRY_TYPE_BIKE_STATION,
+    SUBENTRY_TYPE_STOP,
+)
 from .coordinator import (
     BikesCoordinator,
     EMTConfigEntry,
@@ -19,13 +25,13 @@ from .coordinator import (
     IncidentsCoordinator,
     StopCoordinator,
 )
-from .helpers import placeholder_title, stop_title
+from .helpers import placeholder_title, stop_title, stop_unique_id
 from .services import async_setup_services
 from .yaml_import import async_import_yaml
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.DEVICE_TRACKER, Platform.SENSOR]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -79,6 +85,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EMTConfigEntry) -> bool:
 
     entry.runtime_data = EMTRuntimeData(account, stops, incidents, bikes)
     _name_imported_stops(hass, entry)
+    _remove_unwanted_entities(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
@@ -105,3 +112,27 @@ def _name_imported_stops(hass: HomeAssistant, entry: EMTConfigEntry) -> None:
             hass.config_entries.async_update_subentry(
                 entry, subentry, title=stop_title(coordinator.data)
             )
+
+
+@callback
+def _remove_unwanted_entities(hass: HomeAssistant, entry: EMTConfigEntry) -> None:
+    """Remove the entities of the options that the user has turned off."""
+    registry = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        coordinator = entry.runtime_data.stops.get(entity.config_subentry_id)
+        if coordinator and not _is_wanted(entity, coordinator):
+            registry.async_remove(entity.entity_id)
+
+
+def _is_wanted(entity: er.RegistryEntry, coordinator: StopCoordinator) -> bool:
+    """Return whether the options of a stop include an entity."""
+    is_bus = entity.domain == Platform.DEVICE_TRACKER
+    if is_bus and not coordinator.show_buses_on_map:
+        return False
+    if entity.unique_id == stop_unique_id(coordinator.stop_id, LOCATION):
+        return coordinator.show_on_map
+    if entity.unique_id == stop_unique_id(coordinator.stop_id, ATTR_INCIDENTS):
+        return True
+    return not coordinator.selected_lines or entity.unique_id in {
+        stop_unique_id(coordinator.stop_id, line) for line in coordinator.selected_lines
+    }

@@ -52,7 +52,7 @@ async def test_stop_is_not_on_the_map_by_default(
     """The stops configured before the option existed do not change."""
     await set_up(hass, add_account(stop_subentry(72, "27", **option)))
 
-    assert set(hass.states.async_entity_ids()) == {LINE_27, ALERTS}
+    assert set(hass.states.async_entity_ids("sensor")) == {LINE_27, ALERTS}
 
 
 async def test_stop_without_position_works(
@@ -119,7 +119,12 @@ async def test_choose_the_map_when_adding_a_stop(
     )
     await hass.async_block_till_done()
 
-    assert result["data"] == {"stop": 72, "lines": ["27"], "show_on_map": True}
+    assert result["data"] == {
+        "stop": 72,
+        "lines": ["27"],
+        "show_on_map": True,
+        "show_buses_on_map": False,
+    }
     assert hass.states.get(LOCATION) is not None
 
 
@@ -161,4 +166,8 @@ async def test_form_remembers_that_the_stop_is_on_the_map(
         str(field): field.description["suggested_value"]
         for field in result["data_schema"].schema
     }
-    assert suggested == {"lines": ["27"], "show_on_map": True}
+    assert suggested == {
+        "lines": ["27"],
+        "show_on_map": True,
+        "show_buses_on_map": False,
+    }

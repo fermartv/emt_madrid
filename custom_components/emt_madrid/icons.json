@@ -1,5 +1,10 @@
 {
   "entity": {
+    "device_tracker": {
+      "next_bus": {
+        "default": "mdi:bus"
+      }
+    },
     "sensor": {
       "bikes": {
         "default": "mdi:bicycle"

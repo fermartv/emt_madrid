@@ -12,9 +12,13 @@ SUBENTRY_TYPE_BIKE_STATION: Final = "bike_station"
 CONF_STOP_ID: Final = "stop"
 CONF_BUS_LINES: Final = "lines"
 CONF_SHOW_ON_MAP: Final = "show_on_map"
+CONF_SHOW_BUSES_ON_MAP: Final = "show_buses_on_map"
 CONF_STOPS: Final = "stops"
 CONF_IMPORTED: Final = "imported"
 CONF_STATION_ID: Final = "station"
+
+ATTR_INCIDENTS: Final = "incidents"
+LOCATION: Final = "location"
 
 DEFAULT_ICON: Final = "mdi:bus"
 

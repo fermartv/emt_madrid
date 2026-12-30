@@ -112,7 +112,12 @@ async def test_add_stop(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Cibeles (72)"
-    assert result["data"] == {"stop": 72, "lines": ["27"], "show_on_map": False}
+    assert result["data"] == {
+        "stop": 72,
+        "lines": ["27"],
+        "show_on_map": False,
+        "show_buses_on_map": False,
+    }
     assert line_sensors(hass) == ["sensor.cibeles_line_27"]
 
 
@@ -149,7 +154,12 @@ async def test_add_stop_with_every_line(
     result = await hass.config_entries.subentries.async_configure(flow_id, {})
     await hass.async_block_till_done()
 
-    assert result["data"] == {"stop": 72, "lines": [], "show_on_map": False}
+    assert result["data"] == {
+        "stop": 72,
+        "lines": [],
+        "show_on_map": False,
+        "show_buses_on_map": False,
+    }
     assert len(line_sensors(hass)) == 2
 
 
@@ -196,7 +206,11 @@ async def test_change_lines_of_a_stop(
 
     result = await entry.start_subentry_reconfigure_flow(hass, subentry_id)
     assert result["step_id"] == "reconfigure"
-    assert suggested_values(result) == {"lines": ["27"], "show_on_map": False}
+    assert suggested_values(result) == {
+        "lines": ["27"],
+        "show_on_map": False,
+        "show_buses_on_map": False,
+    }
 
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"], {"lines": ["5"]}
@@ -208,6 +222,7 @@ async def test_change_lines_of_a_stop(
         "stop": 72,
         "lines": ["5"],
         "show_on_map": False,
+        "show_buses_on_map": False,
         "icon": "mdi:fountain",
     }
     assert line_sensors(hass) == ["sensor.cibeles_line_5"]

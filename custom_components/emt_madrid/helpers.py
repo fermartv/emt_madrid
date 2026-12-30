@@ -1,8 +1,9 @@
 """Helpers for the EMT Madrid integration."""
 
-from emt_madrid import BikeStation, Line, Stop
+from emt_madrid import BikeStation, BusArrival, Line, Stop
 
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import (
     CONF_STATION_ID,
@@ -40,6 +41,35 @@ def lines_by_number(stop: Stop) -> dict[str, Line]:
     for line in stop.stop_lines:
         lines.setdefault(line.line_number, line)
     return lines
+
+
+def next_bus(stop: Stop, line_number: str) -> BusArrival | None:
+    """Return the next bus of a line. The API does not sort them."""
+    return min(
+        (
+            bus
+            for bus in stop.bus_arrivals
+            if bus.line == line_number and bus.estimate_arrive_sec is not None
+        ),
+        key=lambda bus: bus.estimate_arrive_sec,
+        default=None,
+    )
+
+
+def stop_unique_id(stop_id: int, name: str) -> str:
+    """Return the identifier that keeps the history and the settings of an entity."""
+    return f"{stop_id}_{name}"
+
+
+def stop_device(stop: Stop) -> DeviceInfo:
+    """Return the device that groups the entities of a stop."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, str(stop.stop_id))},
+        name=stop.stop_name,
+        manufacturer="EMT Madrid",
+        model=stop.stop_address,
+        entry_type=DeviceEntryType.SERVICE,
+    )
 
 
 def line_labels(stop: Stop) -> dict[str, str]:

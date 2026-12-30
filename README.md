@@ -44,9 +44,9 @@ Everything is configured from the Home Assistant UI:
 
 For a BiciMAD station, press **Add BiciMAD station** and search for it by number or name.
 
-Repeat these steps for each stop or station. Turn on **Show on the map** if you want to see the stop on the [map](#map).
+Repeat these steps for each stop or station. Turn on **Show on the map** if you want to see the stop on the [map](#map), and **Show its buses on the map** to see the buses that are coming.
 
-You can change the lines and the map option later with **Configure stop** in the menu of the stop. If you change your MobilityLabs password, Home Assistant will ask you for the new one.
+You can change the lines and the map options later with **Configure stop** in the menu of the stop. If you change your MobilityLabs password, Home Assistant will ask you for the new one.
 
 ### Updating from version 2 (YAML)
 
@@ -136,6 +136,10 @@ The stops with **Show on the map** turned on have one more sensor, with the name
 The option is off by default, also for the stops you already had. If EMT does not publish the position of a stop, the sensor is not created.
 
 ![Bus stop on the map](example_map.png)
+
+The stops with **Show its buses on the map** turned on have a `device_tracker` for each line you follow, with the position of its next bus. Its marker is the number of the line. It is also off by default, and it does not make additional requests. It has the attributes `line`, `destination` and `bus_id`.
+
+The tracker follows the next bus of the line, not a specific vehicle: when a bus passes by the stop, the marker jumps to the following one. It is not on the map when there are no more buses coming, when EMT does not know the position of the next one or when EMT does not answer.
 
 ### BiciMAD
 
@@ -302,5 +306,5 @@ Python 3.13 tests against Home Assistant 2026.2, and Python 3.14 against a more 
 - [x] Action to get the arrivals of any stop.
 - [x] Service alerts of the lines you follow.
 - [x] Show the stops on the map.
-- [ ] Device Tracker for Buses: Implement a device tracker to show the location of upcoming buses on a map.
+- [x] Show the next buses on the map.
 - [x] BiciMAD stations.

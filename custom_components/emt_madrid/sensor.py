@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import logging
 from typing import Any
 
-from emt_madrid import BikeStation, BusArrival, Incident, Line
+from emt_madrid import BikeStation, Incident, Line
 
 from homeassistant.components.sensor import (
     DOMAIN as SENSOR_DOMAIN,
@@ -17,7 +17,6 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import ATTR_LATITUDE, ATTR_LONGITUDE, CONF_ICON, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import (
     AddConfigEntryEntitiesCallback,
@@ -28,10 +27,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 
 from .const import (
+    ATTR_INCIDENTS,
     ATTRIBUTION,
     CONF_IMPORTED,
     CONF_STATION_ID,
     DOMAIN,
+    LOCATION,
     MAX_MINUTES,
     SUBENTRY_TYPE_BIKE_STATION,
 )
@@ -41,7 +42,7 @@ from .coordinator import (
     IncidentsCoordinator,
     StopCoordinator,
 )
-from .helpers import lines_by_number
+from .helpers import lines_by_number, next_bus, stop_device, stop_unique_id
 from .yaml_import import PLATFORM_SCHEMA  # noqa: F401
 
 _LOGGER = logging.getLogger(__name__)
@@ -64,9 +65,6 @@ ATTR_BUS_LONGITUDE = "bus_longitude"
 ATTR_BUS_ID = "bus_id"
 ATTR_BUS_DISTANCE = "bus_distance"
 ATTR_BUS_ESTIMATE_SECONDS = "bus_estimate_seconds"
-ATTR_INCIDENTS = "incidents"
-
-LOCATION = "location"
 
 
 async def async_setup_platform(
@@ -97,7 +95,6 @@ async def async_setup_entry(
 
     for subentry_id, coordinator in entry.runtime_data.stops.items():
         subentry = entry.subentries[subentry_id]
-        _remove_unwanted_sensors(hass, entry, subentry, coordinator)
         _follow_lines(entry, subentry, coordinator, async_add_entities)
         _follow_location(entry, subentry, coordinator, async_add_entities)
 
@@ -132,7 +129,7 @@ def _follow_lines(
                 coordinator.data.stop_name,
             )
 
-        new = [number for number in wanted if number in served and number not in added]
+        new = [line for line in coordinator.followed_lines if line not in added]
         if not new:
             return
         entities: list[SensorEntity] = [
@@ -181,42 +178,6 @@ def _follow_location(
     entry.async_on_unload(coordinator.async_add_listener(add_location))
 
 
-@callback
-def _remove_unwanted_sensors(
-    hass: HomeAssistant,
-    entry: EMTConfigEntry,
-    subentry: ConfigSubentry,
-    coordinator: StopCoordinator,
-) -> None:
-    """Remove the sensors of the options that the user has turned off."""
-    location = _unique_id(coordinator.stop_id, LOCATION)
-    selected_lines = {
-        _unique_id(coordinator.stop_id, line) for line in coordinator.selected_lines
-    }
-    always_wanted = _unique_id(coordinator.stop_id, ATTR_INCIDENTS)
-
-    def is_wanted(unique_id: str) -> bool:
-        if unique_id == location:
-            return coordinator.show_on_map
-        return (
-            not selected_lines
-            or unique_id in selected_lines
-            or unique_id == always_wanted
-        )
-
-    registry = er.async_get(hass)
-    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
-        if entity.config_subentry_id == subentry.subentry_id and not is_wanted(
-            entity.unique_id
-        ):
-            registry.async_remove(entity.entity_id)
-
-
-def _unique_id(stop_id: int, name: str) -> str:
-    """Return the identifier that keeps the history and the settings of a sensor."""
-    return f"{stop_id}_{name}"
-
-
 def _yaml_entity_id(line_number: str, stop_name: str) -> str:
     """Return the entity ID that version 2 gave to a sensor.
 
@@ -224,16 +185,6 @@ def _yaml_entity_id(line_number: str, stop_name: str) -> str:
     the new ones. It ignores this suggestion if the sensor is already registered.
     """
     return f"{SENSOR_DOMAIN}.{slugify(f'Bus {line_number} - {stop_name}')}"
-
-
-def _stop_device(coordinator: StopCoordinator) -> DeviceInfo:
-    return DeviceInfo(
-        identifiers={(DOMAIN, str(coordinator.stop_id))},
-        name=coordinator.data.stop_name,
-        manufacturer="EMT Madrid",
-        model=coordinator.data.stop_address,
-        entry_type=DeviceEntryType.SERVICE,
-    )
 
 
 class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
@@ -259,13 +210,13 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
         super().__init__(coordinator)
         self._incidents_coordinator = incidents
         self._line_number = line_number
-        self._attr_unique_id = _unique_id(coordinator.stop_id, line_number)
+        self._attr_unique_id = stop_unique_id(coordinator.stop_id, line_number)
         self._attr_translation_placeholders = {"line": line_number}
         if icon:
             self._attr_icon = icon
         if keep_yaml_entity_id:
             self.entity_id = _yaml_entity_id(line_number, coordinator.data.stop_name)
-        self._attr_device_info = _stop_device(coordinator)
+        self._attr_device_info = stop_device(coordinator.data)
 
     @property
     def _line(self) -> Line | None:
@@ -282,19 +233,6 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
             for incident in incidents.data
             if incident.affects(self._line_number)
         ]
-
-    @property
-    def _next_bus(self) -> BusArrival | None:
-        """Return the bus described by the state, which may not be the first one."""
-        return min(
-            (
-                bus
-                for bus in self.coordinator.data.bus_arrivals
-                if bus.line == self._line_number and bus.estimate_arrive_sec is not None
-            ),
-            key=lambda bus: bus.estimate_arrive_sec,
-            default=None,
-        )
 
     @property
     def available(self) -> bool:
@@ -331,7 +269,7 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
             ATTR_BUS_ESTIMATE_SECONDS: None,
             ATTR_INCIDENTS: self._incidents,
         }
-        if bus := self._next_bus:
+        if bus := next_bus(stop, self._line_number):
             attributes[ATTR_BUS_ID] = bus.bus_id
             attributes[ATTR_BUS_DISTANCE] = bus.distance_bus
             if not bus.is_beyond_horizon:
@@ -377,8 +315,8 @@ class IncidentsSensor(CoordinatorEntity[IncidentsCoordinator], SensorEntity):
         """Initialize the sensor."""
         super().__init__(coordinator)
         self._stop = stop
-        self._attr_unique_id = _unique_id(stop.stop_id, ATTR_INCIDENTS)
-        self._attr_device_info = _stop_device(stop)
+        self._attr_unique_id = stop_unique_id(stop.stop_id, ATTR_INCIDENTS)
+        self._attr_device_info = stop_device(stop.data)
 
     @property
     def _incidents(self) -> list[Incident]:
@@ -421,8 +359,8 @@ class StopLocationSensor(SensorEntity):
         """Initialize the sensor."""
         stop = coordinator.data
         longitude, latitude = stop.stop_coordinates
-        self._attr_unique_id = _unique_id(coordinator.stop_id, LOCATION)
-        self._attr_device_info = _stop_device(coordinator)
+        self._attr_unique_id = stop_unique_id(coordinator.stop_id, LOCATION)
+        self._attr_device_info = stop_device(coordinator.data)
         self._attr_native_value = stop.stop_address
         self._attr_extra_state_attributes = {
             ATTR_STOP_ID: coordinator.stop_id,

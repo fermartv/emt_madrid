@@ -92,11 +92,13 @@
         "lines": {
           "data": {
             "lines": "Líneas",
-            "show_on_map": "Mostrar en el mapa"
+            "show_on_map": "Mostrar en el mapa",
+            "show_buses_on_map": "Mostrar sus autobuses en el mapa"
           },
           "data_description": {
             "lines": "Déjalas todas sin marcar para seguir cualquier línea, incluidas las futuras.",
-            "show_on_map": "Añade un sensor con la posición de la parada."
+            "show_on_map": "Añade un sensor con la posición de la parada.",
+            "show_buses_on_map": "Añade la posición del próximo autobús de cada línea, actualizada cada minuto."
           },
           "description": "Elige las líneas que quieres seguir en {stop}.",
           "title": "Opciones de la parada"
@@ -104,11 +106,13 @@
         "reconfigure": {
           "data": {
             "lines": "Líneas",
-            "show_on_map": "Mostrar en el mapa"
+            "show_on_map": "Mostrar en el mapa",
+            "show_buses_on_map": "Mostrar sus autobuses en el mapa"
           },
           "data_description": {
             "lines": "Déjalas todas sin marcar para seguir cualquier línea, incluidas las futuras. Los sensores de las líneas que desmarques se eliminan.",
-            "show_on_map": "Añade un sensor con la posición de la parada. Si lo desactivas, se elimina."
+            "show_on_map": "Añade un sensor con la posición de la parada. Si lo desactivas, se elimina.",
+            "show_buses_on_map": "Añade la posición del próximo autobús de cada línea, actualizada cada minuto. Si lo desactivas, se eliminan."
           },
           "description": "Elige las líneas que quieres seguir en {stop}.",
           "title": "Opciones de la parada"
@@ -126,6 +130,11 @@
     }
   },
   "entity": {
+    "device_tracker": {
+      "next_bus": {
+        "name": "Autobús {line}"
+      }
+    },
     "sensor": {
       "bikes": {
         "name": "Bicis"

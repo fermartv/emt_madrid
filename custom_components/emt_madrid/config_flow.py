@@ -48,6 +48,7 @@ from homeassistant.helpers.selector import (
 from .const import (
     CONF_BUS_LINES,
     CONF_IMPORTED,
+    CONF_SHOW_BUSES_ON_MAP,
     CONF_SHOW_ON_MAP,
     CONF_STATION_ID,
     CONF_STOP_ID,
@@ -282,7 +283,7 @@ class StopSubentryFlow(EMTSubentryFlow):
     async def async_step_lines(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Ask for the lines of a new stop and whether to show it on the map."""
+        """Ask for the lines of a new stop and what to show on the map."""
         if user_input is None:
             return self._show_options_form("lines", {})
         if self._stop.stop_id in configured_stop_ids(self.hass):
@@ -339,6 +340,7 @@ class StopSubentryFlow(EMTSubentryFlow):
                     )
                 ),
                 vol.Required(CONF_SHOW_ON_MAP, default=False): BooleanSelector(),
+                vol.Required(CONF_SHOW_BUSES_ON_MAP, default=False): BooleanSelector(),
             }
         )
         return self.async_show_form(
@@ -352,6 +354,7 @@ class StopSubentryFlow(EMTSubentryFlow):
                         if number in lines
                     ],
                     CONF_SHOW_ON_MAP: current.get(CONF_SHOW_ON_MAP, False),
+                    CONF_SHOW_BUSES_ON_MAP: current.get(CONF_SHOW_BUSES_ON_MAP, False),
                 },
             ),
             description_placeholders={"stop": stop_title(self._stop)},
@@ -363,6 +366,7 @@ def _stop_options(user_input: dict[str, Any]) -> dict[str, Any]:
     return {
         CONF_BUS_LINES: user_input.get(CONF_BUS_LINES, []),
         CONF_SHOW_ON_MAP: user_input[CONF_SHOW_ON_MAP],
+        CONF_SHOW_BUSES_ON_MAP: user_input[CONF_SHOW_BUSES_ON_MAP],
     }
 
 

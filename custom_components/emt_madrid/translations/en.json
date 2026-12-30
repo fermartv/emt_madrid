@@ -92,11 +92,13 @@
         "lines": {
           "data": {
             "lines": "Lines",
-            "show_on_map": "Show on the map"
+            "show_on_map": "Show on the map",
+            "show_buses_on_map": "Show its buses on the map"
           },
           "data_description": {
             "lines": "Leave them all unchecked to follow every line, including future ones.",
-            "show_on_map": "Adds a sensor with the position of the stop."
+            "show_on_map": "Adds a sensor with the position of the stop.",
+            "show_buses_on_map": "Adds the position of the next bus of each line, updated every minute."
           },
           "description": "Choose the lines you want to follow at {stop}.",
           "title": "Stop options"
@@ -104,11 +106,13 @@
         "reconfigure": {
           "data": {
             "lines": "Lines",
-            "show_on_map": "Show on the map"
+            "show_on_map": "Show on the map",
+            "show_buses_on_map": "Show its buses on the map"
           },
           "data_description": {
             "lines": "Leave them all unchecked to follow every line, including future ones. The sensors of the lines you uncheck are deleted.",
-            "show_on_map": "Adds a sensor with the position of the stop. It is deleted if you turn this off."
+            "show_on_map": "Adds a sensor with the position of the stop. It is deleted if you turn this off.",
+            "show_buses_on_map": "Adds the position of the next bus of each line, updated every minute. They are deleted if you turn this off."
           },
           "description": "Choose the lines you want to follow at {stop}.",
           "title": "Stop options"
@@ -126,6 +130,11 @@
     }
   },
   "entity": {
+    "device_tracker": {
+      "next_bus": {
+        "name": "Bus {line}"
+      }
+    },
     "sensor": {
       "bikes": {
         "name": "Bikes"
