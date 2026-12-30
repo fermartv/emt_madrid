@@ -1,17 +1,18 @@
 _Please :star: this repo if you find it useful_
 
-# EMT Madrid bus platform for Home Assistant
+# EMT Madrid bus integration for Home Assistant
 
-This is a custom sensor for Home Assistant that allows you to have the waiting time for a specific Madrid-EMT bus stop. Each sensor will provide the arrival time for the next 2 buses of the line specified in the configuration.
+This is a custom integration for Home Assistant that allows you to have the waiting time at any Madrid-EMT bus stop. There is a sensor for each line you choose, with the arrival time of its next 2 buses. It also has the service alerts of your stops and the BiciMAD stations.
 
 Thanks to [EMT Madrid MobilityLabs](https://mobilitylabs.emtmadrid.es/) for providing the data and [documentation](https://apidocs.emtmadrid.es/).
 
-![Example](example.png)
-![Example attributes](example_attributes.png)
+![Bus stop with the sensors of its lines and its service alerts](example.png)
 
 ## Prerequisites
 
-To use the EMT Mobilitylabs API you need to register in their [website](https://mobilitylabs.emtmadrid.es/). You have to provide a valid email account and a password that will be used to configure the sensor. Once you are registered you will receive a confirmation email to activate your account. It will not work until you have completed all the steps.
+To use the EMT Mobilitylabs API you need to register in their [website](https://mobilitylabs.emtmadrid.es/). You have to provide a valid email account and a password that will be used to configure the integration. Once you are registered you will receive a confirmation email to activate your account. It will not work until you have completed all the steps.
+
+It requires Home Assistant 2026.2 or later.
 
 ## Installation
 
@@ -34,50 +35,52 @@ To use the EMT Mobilitylabs API you need to register in their [website](https://
 5. Place the files you downloaded in the new directory you created.
 6. Restart Home Assistant
 
-## Add sensor to Home Assistant
+## Configuration
 
-Add `emt_madrid` sensor to your `configuration.yaml` file:
+Everything is configured from the Home Assistant UI:
 
-   ```yaml
-   # Example configuration.yaml entry
-   sensor:
-     - platform: emt_madrid
-       email: !secret EMT_EMAIL
-       password: !secret EMT_PASSWORD
-       stop: 72
-       lines: 
-         - "27"
-         - "N26"
-       icon: "mdi:fountain"
-   ```
+1. Go to **Settings > Devices & services > Add integration**, search for "EMT Madrid" and enter your MobilityLabs email and password.
+2. In the page of the integration, press **Add stop**, type the number written on the bus stop sign and choose the lines you want to follow. If you do not select any, you will have a sensor for every line of the stop.
 
-### Configuration Variables
+For a BiciMAD station, press **Add BiciMAD station** and search for it by number or name.
 
-| Variable | Type | Required | Default | Description |
-|----------|------|----------|---------|-------------|
-| email | string | Yes | - | Email account used to register in the EMT Madrid API. |
-| password | string | Yes | - | Password used to register in the EMT Madrid API. |
-| stop | integer | Yes | - | Bus stop ID. |
-| lines | list | No | - | One or more line numbers. |
-| icon | string | No | mdi:bus | Icon to use in the frontend. |
+Repeat these steps for each stop or station. Turn on **Show on the map** if you want to see the stop on the [map](#map).
 
+You can change the lines and the map option later with **Configure stop** in the menu of the stop. If you change your MobilityLabs password, Home Assistant will ask you for the new one.
 
-## Sensors, status and attributes
+### Updating from version 2 (YAML)
 
-Once you have the platform up and running, you will have one sensor per line specified. If no lines are provided, it will create a sensor for each line at that stop ID. The name of the sensor will be automatically generated using the following structure: Bus {line} - {stop_name}. Each sensor has a unique ID which allows you to customize sensor names in Home Assistant. All the sensors will update the data automatically every minute, and you should have the following data:
+Version 3 imports the `platform: emt_madrid` blocks of your `configuration.yaml` the first time it starts. Your sensors keep their entity ID, history, name and icon.
+
+If you come from 2.0.x and follow the same line at two stops with the same name, one of the entity IDs ends in `_2`. Check that each one is still the stop you expect, because 2.0.x did not save which was which.
+
+1. Make a backup.
+2. Update the integration and restart Home Assistant.
+3. Check in **Settings > Devices & services** that all your stops are there.
+4. Delete the `platform: emt_madrid` blocks from your YAML and restart. Until you do it, the stops you delete from the UI will come back at every restart.
+
+If you want to go back to version 2 you will need the YAML blocks, so keep a copy for a while.
+
+## Sensors
+
+### Bus lines
+
+Each stop is a device, with a sensor for each line. The data is updated every minute, with a single request for all the lines of a stop.
 
 #### State
 
 | Attribute | Type | Description |
 |-----------|------|-------------|
-| state | int | Arrival time in minutes for the next bus. Shows "unknown" when there are no more buses coming and 45 when the arrival time is over 45 minutes. |
+| state | int | Arrival time in minutes for the next bus. Shows "unknown" when there are no more buses coming, 45 when the arrival time is over 45 minutes, and "unavailable" when EMT does not answer. |
 
 #### Attributes
 
+<img src="example_attributes.png" alt="Attributes of the sensor of a line" width="400">
+
 | Attribute | Type | Description |
 |-----------|------|-------------|
-| next_bus | int | Arrival time in minutes for the second bus. Shows "unknown" when there are no more buses coming and 45 when the arrival time is over 45 minutes. |
-| stop_id | int | Bus stop ID given in the configuration. |
+| next_bus | int | Arrival time in minutes for the second bus. Empty when there are no more buses coming and 45 when the arrival time is over 45 minutes. |
+| stop_id | int | Bus stop number. |
 | stop_name | string | Bus stop name from EMT. |
 | stop_address | string | Bus stop address from EMT. |
 | line | string | Bus line. |
@@ -85,57 +88,219 @@ Once you have the platform up and running, you will have one sensor per line spe
 | origin | string | Bus line first stop. |
 | start_time | string | Time at which the first bus leaves the first stop. |
 | end_time | string | Time at which the last bus leaves the first stop. |
-| max_frequency | int | Maximum frequency for this line. |
-| min_frequency | int | Minimum frequency for this line. |
-| distance | int | Distance (in metres) from the next bus to the stop. |
+| max_frequency | int | Maximum minutes between buses. |
+| min_frequency | int | Minimum minutes between buses. |
 | bus_latitude | float | Latitude of the next bus. |
 | bus_longitude | float | Longitude of the next bus. |
 | bus_id | int | ID of the next bus. |
-| bus_distance | int | Distance (in metres) from the bus to the stop. |
-| bus_estimate_seconds | int | Estimated arrival time in seconds for the next bus. |
+| bus_distance | int | Distance (in metres) from the next bus to the stop. |
+| bus_estimate_seconds | int | Estimated arrival time in seconds for the next bus. Empty when the arrival time is over 45 minutes. |
+| incidents | list | Active [service alerts](#service-alerts) of the line. Empty list when there are none, and no value when they could not be obtained. |
 
+Some days EMT does not publish the schedule of a stop. In that case `start_time`, `end_time`, `max_frequency` and `min_frequency` are empty.
 
-### Multiple stops
+### Service alerts
 
-If you want to follow multiple stops, you can create multiple sensors by adding the following lines to your `configuration.yaml`:
+Each stop has a sensor with the number of active alerts (detours, moved stops...) that affect the lines you follow. It is updated every 30 minutes. The alerts that have not started yet are not included.
 
-   ```yaml
-   # Example configuration.yaml entry
-   sensor:
-     - platform: emt_madrid
-       email: !secret EMT_EMAIL
-       password: !secret EMT_PASSWORD
-       stop: 72
-       lines: 
-         - "27"
-         - "N26"
-       icon: "mdi:fountain"
+The attribute `incidents` is a list with the `title`, `lines`, `cause`, `effect`, `start`, `end` and `url` of each alert. The sensor of each line has the same attribute with only its own alerts. It is not saved in the history.
 
-     - platform: emt_madrid
-       email: !secret EMT_EMAIL
-       password: !secret EMT_PASSWORD
-       stop: 4490
-       icon: "mdi:bus-clock"
-   ```
+EMT publishes the alerts by line, not by stop, so an alert can be about another part of the route.
 
+This automation notifies you when there is a new alert. Replace the entity ID with yours:
+
+```yaml
+automation:
+  - alias: "New alert at my stop"
+    triggers:
+      - trigger: state
+        entity_id: sensor.cibeles_casa_de_america_service_alerts
+        not_from: ["unavailable", "unknown"]
+        not_to: ["unavailable", "unknown"]
+    conditions:
+      - "{{ trigger.to_state.state | int > trigger.from_state.state | int }}"
+    actions:
+      - action: notify.notify
+        data:
+          title: "EMT alerts"
+          message: >
+            {% for incident in trigger.to_state.attributes.incidents %}
+            {{ incident.title }} {{ incident.url }}
+            {% endfor %}
+```
+
+### Map
+
+The stops with **Show on the map** turned on have one more sensor, with the name of the stop. Its state is the address, and its attributes `latitude` and `longitude` place the stop on the **Map** panel and on the [map cards](https://www.home-assistant.io/dashboards/map/) you add it to.
+
+The option is off by default, also for the stops you already had. If EMT does not publish the position of a stop, the sensor is not created.
+
+![Bus stop on the map](example_map.png)
+
+### BiciMAD
+
+Each station is a device with two sensors: available bikes and free docks. They are updated every 2 minutes and become unavailable when the station is out of service, so 0 bikes always means an empty station.
+
+![BiciMAD station with its available bikes and free docks](example_bicimad.png)
+
+### Daily limit of requests
+
+MobilityLabs limits the daily requests of each account (20,000 at the time of writing). Each stop makes 1,440 a day, so the limit is around 13 stops. The BiciMAD stations make 720 between all of them, and the alerts 48. When it is reached, the sensors become unavailable and the integration tries again every 15 minutes.
 
 ### Second bus sensor
 
-If you want to have a specific sensor to show the arrival time for the second bus, you can add the following lines to your `configuration.yaml` file below the `emt_madrid` bus sensor. See the official Home Assistant [template sensor](https://www.home-assistant.io/integrations/template/) for more information.
+If you want a specific sensor for the second bus, create a [template sensor](https://www.home-assistant.io/integrations/template/) in **Settings > Devices & services > Helpers**, or in your `configuration.yaml`. Replace the entity ID with yours:
 
 ```yaml
-# Example configuration.yaml entry
 template:
   - sensor:
-      - name: "Siguiente bus 27"
+      - name: "Second bus 27"
         unit_of_measurement: "min"
-        state: "{{ state_attr('sensor.bus_27_cibeles_casa_de_america', 'next_bus') }}"
+        device_class: duration
+        state: "{{ state_attr('sensor.cibeles_casa_de_america_line_27', 'next_bus') }}"
+        availability: "{{ state_attr('sensor.cibeles_casa_de_america_line_27', 'next_bus') is not none }}"
 ```
+
+## Action: get the arrivals of any stop
+
+The action `emt_madrid.get_arrivals` returns the upcoming buses of any stop, even if it is not configured. It is useful in scripts and automations, and it only makes requests when you call it.
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| stop_id | Yes | Bus stop number. |
+| lines | No | Lines to include. By default, all of them. |
+| config_entry_id | No | Account to use. Only needed if you have several. |
+
+```yaml
+script:
+  next_buses:
+    sequence:
+      - action: emt_madrid.get_arrivals
+        data:
+          stop_id: 72
+          lines: ["27", "5"]
+        response_variable: stop
+      - action: notify.notify
+        data:
+          message: >
+            {% for bus in stop.arrivals %}
+            {{ bus.line }}: {{ bus.minutes if bus.minutes is not none else "+45" }} min
+            {% else %}
+            No buses at {{ stop.stop_name }}
+            {% endfor %}
+```
+
+The response is sorted by arrival time. `minutes` is empty when the bus is so far that EMT does not estimate its arrival, and `arrivals` is an empty list when there are no buses:
+
+```yaml
+stop_id: 72
+stop_name: Cibeles-Casa de América
+arrivals:
+  - line: "27"
+    destination: PLAZA CASTILLA
+    minutes: 2
+    distance: 250
+```
+
+### Example: look up any stop from your phone
+
+This example adds a card where you type the number of a stop, press a button and see its next buses.
+
+1. Create two helpers in **Settings > Devices & services > Helpers**: a **Number** called "Bus stop" (minimum 1, maximum 99999, step 1, shown as an input field) and a **Button** called "Check bus stop".
+2. Add this to your `configuration.yaml` and restart. Replace `72` with any stop that exists: it is only used to know whether EMT is answering when your stop fails.
+
+   ```yaml
+   template:
+     - triggers:
+         - trigger: state
+           entity_id: input_number.bus_stop
+           not_from: ["unavailable", "unknown"]
+         - trigger: state
+           entity_id: input_button.check_bus_stop
+           not_from: "unavailable"
+           not_to: ["unavailable", "unknown"]
+       actions:
+         - variables:
+             stop: null
+             known_stop: null
+         - action: emt_madrid.get_arrivals
+           data:
+             stop_id: "{{ states('input_number.bus_stop') | int }}"
+           response_variable: stop
+           continue_on_error: true
+         - if: "{{ stop is none }}"
+           then:
+             - action: emt_madrid.get_arrivals
+               data:
+                 stop_id: 72
+               response_variable: known_stop
+               continue_on_error: true
+       sensor:
+         - name: "Bus stop lookup"
+           unique_id: bus_stop_lookup
+           device_class: timestamp
+           state: "{{ now() }}"
+           attributes:
+             result: >
+               {{ 'ok' if stop is not none
+                  else 'stop_not_found' if known_stop is not none
+                  else 'no_answer' }}
+             stop_name: "{{ stop.stop_name if stop is not none else none }}"
+             arrivals: "{{ stop.arrivals if stop is not none else [] }}"
+   ```
+
+3. Add this card to your dashboard:
+
+   ```yaml
+   type: vertical-stack
+   cards:
+     - type: entities
+       entities:
+         - input_number.bus_stop
+         - input_button.check_bus_stop
+     - type: markdown
+       content: |
+         {% set lookup = 'sensor.bus_stop_lookup' %}
+         {% set result = state_attr(lookup, 'result') %}
+         {% if result == 'stop_not_found' %}
+         The stop does not exist.
+         {% elif result == 'no_answer' %}
+         EMT is not answering, try again.
+         {% elif result == 'ok' %}
+         **{{ state_attr(lookup, 'stop_name') }}** at {{ as_timestamp(states(lookup)) | timestamp_custom('%H:%M') }}
+         {% if state_attr(lookup, 'arrivals') %}
+         | Line | Destination | Minutes |
+         |:-----|:------------|--------:|
+         {% for bus in state_attr(lookup, 'arrivals') -%}
+         | {{ bus.line }} | {{ bus.destination }} | {{ bus.minutes if bus.minutes is not none else '+45' }} |
+         {% endfor %}
+         {% else %}
+         There are no upcoming buses.
+         {% endif %}
+         {% else %}
+         Type the number of a stop.
+         {% endif %}
+   ```
+
+The times are the ones of the moment you type the number. Press the button to update them.
+
+## Development
+
+The project uses [uv](https://docs.astral.sh/uv/). To run the tests with a local copy of the [emt-madrid](https://github.com/fermartv/EMTMadrid) library in the folder next to this one:
+
+```bash
+uv run --with-editable ../EMTMadrid python -m pytest
+```
+
+Python 3.13 tests against Home Assistant 2026.2, and Python 3.14 against a more recent one. Choose it with `--python 3.14`.
 
 ## Roadmap
 
 - [x] Move to fully async component.
 - [x] Add unique_id to allow modifying sensor names.
-- [ ] UI Configuration Support: Allow users to add the integration via the Home Assistant UI (no YAML required).
+- [x] UI configuration.
+- [x] Action to get the arrivals of any stop.
+- [x] Service alerts of the lines you follow.
+- [x] Show the stops on the map.
 - [ ] Device Tracker for Buses: Implement a device tracker to show the location of upcoming buses on a map.
-- [ ] Bicimad Integration: Add support for Bicimad (Madrid's bike-sharing system) data.
+- [x] BiciMAD stations.
