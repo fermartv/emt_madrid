@@ -1,0 +1,41 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Lint
+        run: uv run ruff check
+      - name: Format
+        run: uv run ruff format --check
+
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Python 3.13 installs Home Assistant 2026.2, the oldest version supported
+        # by the integration, and Python 3.14 installs a recent one.
+        python: ["3.13", "3.14"]
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Test with the library required by the manifest
+        run: |
+          LIBRARY=$(jq -r '.requirements[0]' custom_components/emt_madrid/manifest.json)
+          uv run --with "$LIBRARY" python -m pytest
