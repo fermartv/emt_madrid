@@ -45,6 +45,7 @@
         "cannot_connect": "EMT no responde. Prueba más tarde.",
         "invalid_auth": "EMT ya no acepta la contraseña de la cuenta.",
         "rate_limited": "La cuenta ha alcanzado su límite diario de consultas. Prueba más tarde.",
+        "reconfigure_successful": "La estación se ha actualizado.",
         "unknown": "EMT ha dado una respuesta inesperada. Los detalles están en el registro."
       },
       "entry_type": "Estación de BiciMAD",
@@ -57,6 +58,7 @@
         "zone_not_found": "Home Assistant no conoce la ubicación de este lugar. Elige otro."
       },
       "initiate_flow": {
+        "reconfigure": "Configurar estación",
         "user": "Añadir estación de BiciMAD"
       },
       "step": {
@@ -117,6 +119,26 @@
             "station": "Escribe su número o parte del nombre para encontrarla."
           },
           "title": "Estación de BiciMAD"
+        },
+        "options": {
+          "data": {
+            "show_on_map": "Mostrar en el mapa"
+          },
+          "data_description": {
+            "show_on_map": "Añade un sensor con la posición de la estación."
+          },
+          "description": "Elige cómo quieres seguir {station}.",
+          "title": "Opciones de la estación"
+        },
+        "reconfigure": {
+          "data": {
+            "show_on_map": "Mostrar en el mapa"
+          },
+          "data_description": {
+            "show_on_map": "Añade un sensor con la posición de la estación. Si lo desactivas, se elimina."
+          },
+          "description": "Elige cómo quieres seguir {station}.",
+          "title": "Opciones de la estación"
         },
         "user": {
           "description": "¿Cómo quieres buscar la estación?",

@@ -79,9 +79,11 @@ async def test_search_on_the_map(
     ]
 
     result = await answer(hass, result, {"station": "30"})
+    assert result["step_id"] == "options"
+    result = await answer(hass, result, {"show_on_map": True})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "3A - Primera"
-    assert result["data"] == {"station": 30}
+    assert result["data"] == {"station": 30, "show_on_map": True}
     assert result["unique_id"] == "bicimad_30"
     assert emt.requests[REQUEST] == 1
     await hass.async_block_till_done()
@@ -113,17 +115,22 @@ async def test_configured_stations_are_not_offered(
     assert [option["value"] for option in options(result)] == ["20"]
 
 
-async def test_station_added_while_the_list_was_open(
-    hass: HomeAssistant, emt: FakeEMT, add_account: AddAccount
+@pytest.mark.parametrize("step", ["nearby", "options"])
+async def test_station_added_while_the_form_was_open(
+    hass: HomeAssistant, emt: FakeEMT, add_account: AddAccount, step: str
 ) -> None:
     """The same station cannot be added twice."""
     entry = add_account()
     await set_up(hass, entry)
     result = await open_search(hass, entry.entry_id, "map", "bike_station")
     result = await answer(hass, result, {"location": SOL, "radius": 300})
+    if step == "options":
+        result = await answer(hass, result, {"station": "30"})
+    assert result["step_id"] == step
     add_account(station_subentry(30, "3A - Primera"), email="other@example.com")
 
-    result = await answer(hass, result, {"station": "30"})
+    user_input = {"nearby": {"station": "30"}, "options": {"show_on_map": False}}
+    result = await answer(hass, result, user_input[step])
     assert result["reason"] == "already_configured"
 
 

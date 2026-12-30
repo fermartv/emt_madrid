@@ -50,10 +50,10 @@ def stop_subentry(
     )
 
 
-def station_subentry(station_id: int, title: str) -> ConfigSubentryData:
+def station_subentry(station_id: int, title: str, **data: Any) -> ConfigSubentryData:
     """Return a BiciMAD station as the config flow stores it."""
     return ConfigSubentryData(
-        data={"station": station_id},
+        data={"station": station_id, **data},
         subentry_type="bike_station",
         title=title,
         unique_id=f"bicimad_{station_id}",

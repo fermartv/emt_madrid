@@ -44,9 +44,9 @@ Everything is configured from the Home Assistant UI:
 
 For a BiciMAD station, press **Add BiciMAD station** and [find it](#finding-a-stop-or-a-station) in the same way.
 
-Repeat these steps for each stop or station. Turn on **Show on the map** if you want to see the stop on the [map](#map), and **Show its buses on the map** to see the buses that are coming.
+Repeat these steps for each stop or station. Turn on **Show on the map** if you want to see the stop or the station on the [map](#map), and **Show its buses on the map** to see the buses that are coming to a stop.
 
-You can change the lines and the map options later with **Configure stop** in the menu of the stop. If you change your MobilityLabs password, Home Assistant will ask you for the new one.
+You can change the lines and the map options later with **Configure stop** in the menu of the stop, or **Configure station** in the one of the station. If you change your MobilityLabs password, Home Assistant will ask you for the new one.
 
 ### Finding a stop or a station
 
@@ -145,9 +145,9 @@ automation:
 
 ### Map
 
-The stops with **Show on the map** turned on have one more sensor, with the name of the stop. Its state is the address, and its attributes `latitude` and `longitude` place the stop on the **Map** panel and on the [map cards](https://www.home-assistant.io/dashboards/map/) you add it to.
+The stops and the BiciMAD stations with **Show on the map** turned on have one more sensor, with their name. Its state is the address, and its attributes `latitude` and `longitude` place it on the **Map** panel and on the [map cards](https://www.home-assistant.io/dashboards/map/) you add it to.
 
-The option is off by default, also for the stops you already had. If EMT does not publish the position of a stop, the sensor is not created.
+The option is off by default, also for the stops and stations you already had. If EMT does not publish the position, the sensor is not created.
 
 ![Bus stop on the map](example_map.png)
 
@@ -319,6 +319,6 @@ Python 3.13 tests against Home Assistant 2026.2, and Python 3.14 against a more 
 - [x] UI configuration.
 - [x] Action to get the arrivals of any stop.
 - [x] Service alerts of the lines you follow.
-- [x] Show the stops on the map.
+- [x] Show the stops and the BiciMAD stations on the map.
 - [x] Show the next buses on the map.
 - [x] BiciMAD stations.

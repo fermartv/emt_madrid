@@ -132,6 +132,10 @@ ZONE_SCHEMA = vol.Schema(
     }
 )
 
+STATION_OPTIONS_SCHEMA = vol.Schema(
+    {vol.Required(CONF_SHOW_ON_MAP, default=False): BooleanSelector()}
+)
+
 
 def _error_key(err: EMTError) -> str:
     """Return the translation key that explains an error to the user."""
@@ -612,8 +616,9 @@ def _stop_options(user_input: dict[str, Any]) -> dict[str, Any]:
 
 
 class BikeStationSubentryFlow(EMTSubentryFlow):
-    """Add a BiciMAD station to an account."""
+    """Add a BiciMAD station to an account, or change its options."""
 
+    _station: BikeStation
     _stations: list[BikeStation] | None = None
     _station_ids: dict[str, int]
 
@@ -634,11 +639,10 @@ class BikeStationSubentryFlow(EMTSubentryFlow):
             }
             return self._show_station_form()
 
-        title = user_input[CONF_STATION_ID]
-        station_id = self._station_ids.get(title)
+        station_id = self._station_ids.get(user_input[CONF_STATION_ID])
         if station_id is None:
             return self._show_station_form({CONF_STATION_ID: "station_not_found"})
-        return self._add_station(station_id, title)
+        return await self._async_choose_station(station_id)
 
     async def async_step_nearby(
         self, user_input: dict[str, Any] | None = None
@@ -648,13 +652,7 @@ class BikeStationSubentryFlow(EMTSubentryFlow):
             return self.async_show_form(
                 step_id="nearby", data_schema=self._nearby_schema(CONF_STATION_ID)
             )
-        station_id = int(user_input[CONF_STATION_ID])
-        title = next(
-            station_title(station)
-            for station in await self._async_get_stations()
-            if station.station_id == station_id
-        )
-        return self._add_station(station_id, title)
+        return await self._async_choose_station(int(user_input[CONF_STATION_ID]))
 
     async def _async_find_nearby(
         self, latitude: float, longitude: float, radius: int
@@ -679,13 +677,55 @@ class BikeStationSubentryFlow(EMTSubentryFlow):
             self._stations = await self._get_account().get_bike_stations()
         return self._stations
 
-    def _add_station(self, station_id: int, title: str) -> SubentryFlowResult:
+    async def _async_choose_station(self, station_id: int) -> SubentryFlowResult:
+        """Continue with the options of the chosen station."""
+        if station_id in configured_station_ids(self.hass):
+            return self.async_abort(reason="already_configured")
+        self._station = next(
+            station
+            for station in await self._async_get_stations()
+            if station.station_id == station_id
+        )
+        return await self.async_step_options()
+
+    async def async_step_options(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Ask whether to show a new station on the map."""
+        title = station_title(self._station)
+        if user_input is None:
+            return self._show_options_form("options", title, {})
+        station_id = self._station.station_id
         if station_id in configured_station_ids(self.hass):
             return self.async_abort(reason="already_configured")
         return self.async_create_entry(
             title=title,
-            data={CONF_STATION_ID: station_id},
+            data={CONF_STATION_ID: station_id, **user_input},
             unique_id=f"bicimad_{station_id}",
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Ask for the options of an existing station."""
+        subentry = self._get_reconfigure_subentry()
+        if user_input is None:
+            return self._show_options_form("reconfigure", subentry.title, subentry.data)
+        # The listener of the entry takes care of the reload.
+        return self.async_update_and_abort(
+            self._get_entry(), subentry, data_updates=user_input
+        )
+
+    def _show_options_form(
+        self, step_id: str, title: str, current: Mapping[str, Any]
+    ) -> SubentryFlowResult:
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(
+                STATION_OPTIONS_SCHEMA,
+                {CONF_SHOW_ON_MAP: current.get(CONF_SHOW_ON_MAP, False)},
+            ),
+            description_placeholders={"station": title},
         )
 
     def _show_station_form(

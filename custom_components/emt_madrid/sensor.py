@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 import logging
 from typing import Any
 
@@ -17,7 +18,7 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import ATTR_LATITUDE, ATTR_LONGITUDE, CONF_ICON, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import (
     AddConfigEntryEntitiesCallback,
     AddEntitiesCallback,
@@ -30,8 +31,8 @@ from .const import (
     ATTR_INCIDENTS,
     ATTRIBUTION,
     CONF_IMPORTED,
+    CONF_SHOW_ON_MAP,
     CONF_STATION_ID,
-    DOMAIN,
     LOCATION,
     MAX_MINUTES,
     SUBENTRY_TYPE_BIKE_STATION,
@@ -39,10 +40,18 @@ from .const import (
 from .coordinator import (
     BikesCoordinator,
     EMTConfigEntry,
+    EMTCoordinator,
     IncidentsCoordinator,
     StopCoordinator,
 )
-from .helpers import lines_by_number, next_bus, stop_device, stop_unique_id
+from .helpers import (
+    lines_by_number,
+    next_bus,
+    station_device,
+    station_unique_id,
+    stop_device,
+    stop_unique_id,
+)
 from .yaml_import import PLATFORM_SCHEMA  # noqa: F401
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,6 +59,7 @@ _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
 
 ATTR_NEXT_UP = "next_bus"
+ATTR_STATION_NUMBER = "station_number"
 ATTR_STOP_ID = "stop_id"
 ATTR_STOP_NAME = "stop_name"
 ATTR_STOP_ADDRESS = "stop_address"
@@ -92,11 +102,26 @@ async def async_setup_entry(
                     ],
                     config_subentry_id=subentry.subentry_id,
                 )
+                if subentry.data.get(CONF_SHOW_ON_MAP, False):
+                    _follow_location(
+                        entry,
+                        subentry,
+                        bikes,
+                        partial(_station_location, bikes, subentry),
+                        async_add_entities,
+                    )
 
     for subentry_id, coordinator in entry.runtime_data.stops.items():
         subentry = entry.subentries[subentry_id]
         _follow_lines(entry, subentry, coordinator, async_add_entities)
-        _follow_location(entry, subentry, coordinator, async_add_entities)
+        if coordinator.show_on_map:
+            _follow_location(
+                entry,
+                subentry,
+                coordinator,
+                partial(_stop_location, coordinator),
+                async_add_entities,
+            )
 
 
 @callback
@@ -155,27 +180,56 @@ def _follow_lines(
 def _follow_location(
     entry: EMTConfigEntry,
     subentry: ConfigSubentry,
-    coordinator: StopCoordinator,
+    coordinator: EMTCoordinator[Any],
+    create_sensor: Callable[[], "LocationSensor | None"],
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Show the stop on the map as soon as its position is known."""
-    if not coordinator.show_on_map:
-        return
+    """Show a stop or a station on the map as soon as its position is known."""
     added = False
 
     @callback
     def add_location() -> None:
         nonlocal added
-        if added or not coordinator.data or not coordinator.data.stop_coordinates:
+        if added or (sensor := create_sensor()) is None:
             return
         added = True
-        async_add_entities(
-            [StopLocationSensor(coordinator)],
-            config_subentry_id=subentry.subentry_id,
-        )
+        async_add_entities([sensor], config_subentry_id=subentry.subentry_id)
 
     add_location()
     entry.async_on_unload(coordinator.async_add_listener(add_location))
+
+
+def _stop_location(coordinator: StopCoordinator) -> "LocationSensor | None":
+    """Return the sensor that places a stop on the map, if its position is known."""
+    stop = coordinator.data
+    if stop is None or not stop.stop_coordinates:
+        return None
+    return LocationSensor(
+        unique_id=stop_unique_id(coordinator.stop_id, LOCATION),
+        device=stop_device(stop),
+        translation_key="location",
+        address=stop.stop_address,
+        coordinates=stop.stop_coordinates,
+        attributes={ATTR_STOP_ID: coordinator.stop_id},
+    )
+
+
+def _station_location(
+    coordinator: BikesCoordinator, subentry: ConfigSubentry
+) -> "LocationSensor | None":
+    """Return the sensor that places a station on the map, if its position is known."""
+    station_id = subentry.data[CONF_STATION_ID]
+    station = (coordinator.data or {}).get(station_id)
+    if station is None or not station.coordinates:
+        return None
+    return LocationSensor(
+        unique_id=station_unique_id(station_id, LOCATION),
+        device=station_device(station_id, subentry.title),
+        translation_key="station_location",
+        address=station.address or None,
+        coordinates=station.coordinates,
+        attributes={ATTR_STATION_NUMBER: station.number},
+    )
 
 
 def _yaml_entity_id(line_number: str, stop_name: str) -> str:
@@ -342,28 +396,36 @@ class IncidentsSensor(CoordinatorEntity[IncidentsCoordinator], SensorEntity):
         }
 
 
-class StopLocationSensor(SensorEntity):
-    """Address of a stop, with the attributes that place it on the map.
+class LocationSensor(SensorEntity):
+    """Address of a stop or a station, with the attributes that place it on the map.
 
-    A stop does not move, so it stays on the map while EMT is not answering. It has
-    the name of the stop because that is the text of its marker.
+    They do not move, so they stay on the map while EMT is not answering. The sensor
+    has the name of the device because that is the text of its marker.
     """
 
     _attr_attribution = ATTRIBUTION
     _attr_has_entity_name = True
     _attr_name = None
     _attr_should_poll = False
-    _attr_translation_key = "location"
 
-    def __init__(self, coordinator: StopCoordinator) -> None:
+    def __init__(
+        self,
+        *,
+        unique_id: str,
+        device: DeviceInfo,
+        translation_key: str,
+        address: str | None,
+        coordinates: list[float],
+        attributes: dict[str, Any],
+    ) -> None:
         """Initialize the sensor."""
-        stop = coordinator.data
-        longitude, latitude = stop.stop_coordinates
-        self._attr_unique_id = stop_unique_id(coordinator.stop_id, LOCATION)
-        self._attr_device_info = stop_device(coordinator.data)
-        self._attr_native_value = stop.stop_address
+        longitude, latitude = coordinates
+        self._attr_unique_id = unique_id
+        self._attr_device_info = device
+        self._attr_translation_key = translation_key
+        self._attr_native_value = address
         self._attr_extra_state_attributes = {
-            ATTR_STOP_ID: coordinator.stop_id,
+            **attributes,
             ATTR_LATITUDE: latitude,
             ATTR_LONGITUDE: longitude,
         }
@@ -409,14 +471,8 @@ class BikeStationSensor(CoordinatorEntity[BikesCoordinator], SensorEntity):
         super().__init__(coordinator)
         self.entity_description = description
         self._station_id: int = subentry.data[CONF_STATION_ID]
-        identifier = f"bicimad_{self._station_id}"
-        self._attr_unique_id = f"{identifier}_{description.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, identifier)},
-            name=subentry.title,
-            manufacturer="BiciMAD",
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        self._attr_unique_id = station_unique_id(self._station_id, description.key)
+        self._attr_device_info = station_device(self._station_id, subentry.title)
 
     @property
     def _station(self) -> BikeStation | None:

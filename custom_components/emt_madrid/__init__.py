@@ -13,6 +13,8 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     ATTR_INCIDENTS,
+    CONF_SHOW_ON_MAP,
+    CONF_STATION_ID,
     DOMAIN,
     LOCATION,
     SUBENTRY_TYPE_BIKE_STATION,
@@ -25,7 +27,12 @@ from .coordinator import (
     IncidentsCoordinator,
     StopCoordinator,
 )
-from .helpers import placeholder_title, stop_title, stop_unique_id
+from .helpers import (
+    placeholder_title,
+    station_unique_id,
+    stop_title,
+    stop_unique_id,
+)
 from .services import async_setup_services
 from .yaml_import import async_import_yaml
 
@@ -122,6 +129,14 @@ def _remove_unwanted_entities(hass: HomeAssistant, entry: EMTConfigEntry) -> Non
         coordinator = entry.runtime_data.stops.get(entity.config_subentry_id)
         if coordinator and not _is_wanted(entity, coordinator):
             registry.async_remove(entity.entity_id)
+
+    for subentry in entry.subentries.values():
+        if subentry.subentry_type != SUBENTRY_TYPE_BIKE_STATION:
+            continue
+        unique_id = station_unique_id(subentry.data[CONF_STATION_ID], LOCATION)
+        entity_id = registry.async_get_entity_id(Platform.SENSOR, DOMAIN, unique_id)
+        if entity_id and not subentry.data.get(CONF_SHOW_ON_MAP, False):
+            registry.async_remove(entity_id)
 
 
 def _is_wanted(entity: er.RegistryEntry, coordinator: StopCoordinator) -> bool:

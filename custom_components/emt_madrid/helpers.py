@@ -74,6 +74,21 @@ def stop_device(stop: Stop) -> DeviceInfo:
     )
 
 
+def station_unique_id(station_id: int, name: str) -> str:
+    """Return the identifier of an entity of a BiciMAD station."""
+    return f"bicimad_{station_id}_{name}"
+
+
+def station_device(station_id: int, title: str) -> DeviceInfo:
+    """Return the device that groups the entities of a BiciMAD station."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"bicimad_{station_id}")},
+        name=title,
+        manufacturer="BiciMAD",
+        entry_type=DeviceEntryType.SERVICE,
+    )
+
+
 def line_labels(stop: Stop) -> dict[str, str]:
     """Return the text that describes each line, with every destination it has."""
     destinations: dict[str, list[str]] = {}

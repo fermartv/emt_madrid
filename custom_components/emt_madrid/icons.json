@@ -20,6 +20,9 @@
       },
       "next_bus": {
         "default": "mdi:bus"
+      },
+      "station_location": {
+        "default": "mdi:bicycle"
       }
     }
   },

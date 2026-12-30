@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .conftest import (
     AddAccount,
+    answer,
     next_update,
     open_search,
     set_up,
@@ -129,11 +130,14 @@ async def test_add_station(
     result = await hass.config_entries.subentries.async_configure(
         result["flow_id"], {"station": "5 - Fuencarral"}
     )
+    assert result["step_id"] == "options"
+    assert result["description_placeholders"] == {"station": "5 - Fuencarral"}
+    result = await answer(hass, result, {"show_on_map": False})
     await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "5 - Fuencarral"
-    assert result["data"] == {"station": 1409}
+    assert result["data"] == {"station": 1409, "show_on_map": False}
     assert hass.states.get(BIKES).state == "12"
 
 
@@ -152,12 +156,11 @@ async def test_station_must_be_in_the_list(
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"station": "station_not_found"}
 
-    result = await hass.config_entries.subentries.async_configure(
-        form["flow_id"], {"station": "5 - Fuencarral"}
-    )
+    result = await answer(hass, form, {"station": "5 - Fuencarral"})
+    result = await answer(hass, result, {"show_on_map": False})
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == {"station": 1409}
+    assert result["data"] == {"station": 1409, "show_on_map": False}
 
 
 async def test_station_cannot_be_added_twice(
