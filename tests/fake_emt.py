@@ -91,6 +91,7 @@ class FakeStop:
     lines: list[dict[str, Any]]
     buses: list[dict[str, Any]] = field(default_factory=list)
     fails: bool = False
+    address: str = "Pº de Recoletos, 2"
     position: list[float] = field(default_factory=lambda: [-3.6921, 40.4203])
 
 
@@ -102,6 +103,7 @@ class FakeEMT:
         self.stops: dict[int, FakeStop] = {}
         self.incidents: list[dict[str, Any]] = []
         self.stations: list[dict[str, Any]] = []
+        self.distances: dict[int, int] = {}
         self.failing: set[str] = set()
         self.passwords = {EMAIL: PASSWORD}
         self.token = "token"
@@ -147,6 +149,9 @@ class FakeEMT:
         if "bicimad" in path:
             return 200, _ok(*self.stations)
 
+        if "arroundxy" in path:
+            return 200, self._stops_around(radius=int(path.rsplit("/", 1)[1]))
+
         stop_id = int(re.search(r"/stops/(?:arroundstop/)?(\d+)", path)[1])
         stop = self.stops.get(stop_id)
         if path.endswith("detail"):
@@ -160,7 +165,7 @@ class FakeEMT:
                         {
                             "stop": str(stop_id),
                             "name": stop.name,
-                            "postalAddress": "Pº de Recoletos, 2",
+                            "postalAddress": stop.address,
                             "geometry": {"coordinates": stop.position},
                             "dataLine": stop.lines,
                         }
@@ -172,6 +177,30 @@ class FakeEMT:
                 return 503, {}
             return 200, _ok({"Arrive": stop.buses})
         return 200, {"code": "01", "description": "Not found", "data": []}
+
+    def _stops_around(self, radius: int) -> dict[str, Any]:
+        found = [
+            {
+                "stopId": stop_id,
+                "stopName": self.stops[stop_id].name,
+                "address": self.stops[stop_id].address,
+                "geometry": {"coordinates": self.stops[stop_id].position},
+                "metersToPoint": distance,
+                "lines": [
+                    {
+                        "line": line["line"],
+                        "label": line["label"],
+                        "nameA": line["headerA"],
+                        "nameB": line["headerB"],
+                        "to": line["direction"],
+                    }
+                    for line in self.stops[stop_id].lines
+                ],
+            }
+            for stop_id, distance in self.distances.items()
+            if distance <= radius
+        ]
+        return _ok(*found) if found else {"code": "01", "description": "NO data found"}
 
     def _login(self, email: str, password: str) -> dict[str, Any]:
         if password != self.passwords.get(email):

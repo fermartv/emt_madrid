@@ -82,7 +82,8 @@
         "invalid_auth": "EMT ya no acepta la contraseña de la cuenta.",
         "rate_limited": "La cuenta ha alcanzado su límite diario de consultas. Prueba más tarde.",
         "stop_not_found": "No existe ninguna parada con ese número.",
-        "unknown": "EMT ha dado una respuesta inesperada. Los detalles están en el registro."
+        "unknown": "EMT ha dado una respuesta inesperada. Los detalles están en el registro.",
+        "zone_not_found": "Home Assistant no conoce la ubicación de este lugar. Elige otro."
       },
       "initiate_flow": {
         "reconfigure": "Configurar parada",
@@ -103,6 +104,64 @@
           "description": "Elige las líneas que quieres seguir en {stop}.",
           "title": "Opciones de la parada"
         },
+        "map": {
+          "data": {
+            "location": "Punto",
+            "radius": "Radio de búsqueda"
+          },
+          "data_description": {
+            "location": "Mueve el marcador a la zona donde quieres buscar.",
+            "radius": "Distancia máxima a la parada en línea recta."
+          },
+          "title": "Buscar en el mapa"
+        },
+        "my_location": {
+          "data": {
+            "radius": "Radio de búsqueda"
+          },
+          "data_description": {
+            "radius": "Distancia máxima a la parada en línea recta."
+          },
+          "description": "Se busca alrededor de la última ubicación tuya que tiene Home Assistant.",
+          "title": "Cerca de mi ubicación"
+        },
+        "nearby": {
+          "data": {
+            "stop": "Parada"
+          },
+          "data_description": {
+            "stop": "Las más cercanas aparecen primero. Las que ya has añadido no se muestran."
+          },
+          "title": "Paradas cercanas"
+        },
+        "no_location": {
+          "description": "Home Assistant no sabe dónde estás. Tu usuario debe estar vinculado a una persona en **Ajustes > Personas**, con un dispositivo que envíe su ubicación.\n\nPuedes buscar la parada de otra forma:",
+          "menu_options": {
+            "number": "Sé el número de la parada",
+            "map": "Buscar en el mapa",
+            "zone": "Cerca de un lugar guardado en Home Assistant"
+          },
+          "title": "Ubicación no disponible"
+        },
+        "no_stops_nearby": {
+          "description": "No quedan paradas por añadir a menos de {radius} metros. Prueba con un radio mayor, otro punto u otra forma de buscar:",
+          "menu_options": {
+            "number": "Sé el número de la parada",
+            "map": "Buscar en el mapa",
+            "my_location": "Cerca de mi ubicación",
+            "zone": "Cerca de un lugar guardado en Home Assistant"
+          },
+          "title": "No se han encontrado paradas"
+        },
+        "number": {
+          "data": {
+            "stop": "Número de parada"
+          },
+          "data_description": {
+            "stop": "Está escrito en el poste de la parada."
+          },
+          "title": "Parada de autobús"
+        },
         "reconfigure": {
           "data": {
             "lines": "Líneas",
@@ -118,13 +177,25 @@
           "title": "Opciones de la parada"
         },
         "user": {
-          "data": {
-            "stop": "Número de parada"
-          },
-          "data_description": {
-            "stop": "Está escrito en el poste de la parada."
+          "description": "¿Cómo quieres buscar la parada?",
+          "menu_options": {
+            "number": "Sé el número de la parada",
+            "map": "Buscar en el mapa",
+            "my_location": "Cerca de mi ubicación",
+            "zone": "Cerca de un lugar guardado en Home Assistant"
           },
           "title": "Parada de autobús"
+        },
+        "zone": {
+          "data": {
+            "zone": "Lugar",
+            "radius": "Radio de búsqueda"
+          },
+          "data_description": {
+            "zone": "Casa, trabajo o cualquier otra de tus zonas.",
+            "radius": "Distancia máxima a la parada en línea recta."
+          },
+          "title": "Cerca de un lugar guardado"
         }
       }
     }

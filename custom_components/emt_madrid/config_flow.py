@@ -18,6 +18,7 @@ from emt_madrid import (
 )
 import voluptuous as vol
 
+from homeassistant.components.http import KEY_HASS_USER
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigEntryState,
@@ -28,11 +29,24 @@ from homeassistant.config_entries import (
     ConfigSubentryFlow,
     SubentryFlowResult,
 )
-from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import (
+    ATTR_LATITUDE,
+    ATTR_LONGITUDE,
+    CONF_EMAIL,
+    CONF_LOCATION,
+    CONF_PASSWORD,
+    CONF_RADIUS,
+    CONF_ZONE,
+    UnitOfLength,
+)
+from homeassistant.core import HomeAssistant, State, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.http import current_request
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
+    LocationSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -53,7 +67,10 @@ from .const import (
     CONF_STATION_ID,
     CONF_STOP_ID,
     CONF_STOPS,
+    DEFAULT_SEARCH_RADIUS,
     DOMAIN,
+    MAX_SEARCH_RADIUS,
+    MIN_SEARCH_RADIUS,
     SUBENTRY_TYPE_BIKE_STATION,
     SUBENTRY_TYPE_STOP,
 )
@@ -62,6 +79,7 @@ from .helpers import (
     configured_station_ids,
     configured_stop_ids,
     line_labels,
+    nearby_stop_label,
     placeholder_title,
     station_title,
     stop_title,
@@ -86,6 +104,28 @@ STOP_SCHEMA = vol.Schema(
         vol.Required(CONF_STOP_ID): NumberSelector(
             NumberSelectorConfig(min=1, step=1, mode=NumberSelectorMode.BOX)
         )
+    }
+)
+
+RADIUS_FIELD = {
+    vol.Required(CONF_RADIUS): NumberSelector(
+        NumberSelectorConfig(
+            min=MIN_SEARCH_RADIUS,
+            max=MAX_SEARCH_RADIUS,
+            step=50,
+            mode=NumberSelectorMode.SLIDER,
+            unit_of_measurement=UnitOfLength.METERS,
+        )
+    )
+}
+MAP_SCHEMA = vol.Schema(
+    {vol.Required(CONF_LOCATION): LocationSelector(), **RADIUS_FIELD}
+)
+MY_LOCATION_SCHEMA = vol.Schema(RADIUS_FIELD)
+ZONE_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_ZONE): EntitySelector(EntitySelectorConfig(domain="zone")),
+        **RADIUS_FIELD,
     }
 )
 
@@ -260,11 +300,106 @@ class StopSubentryFlow(EMTSubentryFlow):
     """Add a stop to an account, or change its options."""
 
     _stop: Stop
+    _nearby_stops: dict[str, str]
+
+    def __init__(self) -> None:
+        """Start with the search that the forms suggest."""
+        self._last_search: dict[str, Any] = {
+            CONF_ZONE: "zone.home",
+            CONF_RADIUS: DEFAULT_SEARCH_RADIUS,
+        }
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
+        """Ask how to look for the stop."""
+        return self.async_show_menu(
+            step_id="user", menu_options=["number", "map", "my_location", "zone"]
+        )
+
+    async def async_step_number(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
         """Ask for the number of the stop."""
+        return await self._async_choose_stop("number", STOP_SCHEMA, user_input)
+
+    async def async_step_map(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Ask for a point of the map."""
+        self._last_search.setdefault(
+            CONF_LOCATION,
+            {
+                ATTR_LATITUDE: self.hass.config.latitude,
+                ATTR_LONGITUDE: self.hass.config.longitude,
+            },
+        )
+        location = user_input[CONF_LOCATION] if user_input else None
+        return await self._async_search("map", MAP_SCHEMA, user_input, location)
+
+    async def async_step_my_location(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Search around the person linked to the user who opened the form."""
+        location = _location(_current_person(self.hass))
+        if location is None:
+            return await self.async_step_no_location()
+        return await self._async_search(
+            "my_location", MY_LOCATION_SCHEMA, user_input, location
+        )
+
+    async def async_step_zone(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Ask for a place saved in Home Assistant."""
+        zone = self.hass.states.get(user_input[CONF_ZONE]) if user_input else None
+        return await self._async_search(
+            "zone", ZONE_SCHEMA, user_input, _location(zone)
+        )
+
+    async def async_step_no_location(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Offer the searches that do not need the location of the user."""
+        return self.async_show_menu(
+            step_id="no_location", menu_options=["number", "map", "zone"]
+        )
+
+    async def async_step_no_stops_nearby(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Offer to change a search without results."""
+        return self.async_show_menu(
+            step_id="no_stops_nearby",
+            menu_options=["number", "map", "my_location", "zone"],
+            description_placeholders={
+                "radius": str(int(self._last_search[CONF_RADIUS]))
+            },
+        )
+
+    async def async_step_nearby(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Ask for one of the stops found, the closest first."""
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_STOP_ID): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            SelectOptionDict(value=stop_id, label=label)
+                            for stop_id, label in self._nearby_stops.items()
+                        ],
+                        mode=SelectSelectorMode.LIST,
+                    )
+                )
+            }
+        )
+        return await self._async_choose_stop("nearby", schema, user_input)
+
+    async def _async_choose_stop(
+        self, step_id: str, schema: vol.Schema, user_input: dict[str, Any] | None
+    ) -> SubentryFlowResult:
+        """Show a form that asks for a stop and continue with its lines."""
         errors: dict[str, str] = {}
         if user_input is not None:
             stop_id = int(user_input[CONF_STOP_ID])
@@ -275,10 +410,55 @@ class StopSubentryFlow(EMTSubentryFlow):
                 return await self.async_step_lines()
 
         return self.async_show_form(
-            step_id="user",
-            data_schema=self.add_suggested_values_to_schema(STOP_SCHEMA, user_input),
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(schema, user_input),
             errors=errors,
         )
+
+    async def _async_search(
+        self,
+        step_id: str,
+        schema: vol.Schema,
+        user_input: dict[str, Any] | None,
+        location: dict[str, float] | None,
+    ) -> SubentryFlowResult:
+        """Show a form that asks where to search and continue with the stops."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._last_search |= user_input
+            errors = await self._async_load_nearby_stops(location)
+            if not errors and self._nearby_stops:
+                return await self.async_step_nearby()
+            if not errors:
+                return await self.async_step_no_stops_nearby()
+
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(schema, self._last_search),
+            errors=errors,
+        )
+
+    async def _async_load_nearby_stops(
+        self, location: dict[str, float] | None
+    ) -> dict[str, str]:
+        """Request the stops around a point and return the errors of the form."""
+        if location is None:
+            return {"base": "zone_not_found"}
+        try:
+            nearby = await self._get_account().get_stops_near(
+                latitude=location[ATTR_LATITUDE],
+                longitude=location[ATTR_LONGITUDE],
+                radius=int(self._last_search[CONF_RADIUS]),
+            )
+        except EMTError as err:
+            return {"base": _error_key(err)}
+        configured = configured_stop_ids(self.hass)
+        self._nearby_stops = {
+            str(item.stop.stop_id): nearby_stop_label(item)
+            for item in sorted(nearby, key=lambda item: item.distance)
+            if item.stop.stop_id not in configured
+        }
+        return {}
 
     async def async_step_lines(
         self, user_input: dict[str, Any] | None = None
@@ -359,6 +539,32 @@ class StopSubentryFlow(EMTSubentryFlow):
             ),
             description_placeholders={"stop": stop_title(self._stop)},
         )
+
+
+def _location(state: State | None) -> dict[str, float] | None:
+    """Return the coordinates of a person or a zone, if it has them."""
+    if state is None or state.attributes.get(ATTR_LATITUDE) is None:
+        return None
+    return {key: state.attributes[key] for key in (ATTR_LATITUDE, ATTR_LONGITUDE)}
+
+
+def _current_person(hass: HomeAssistant) -> State | None:
+    """Return the person linked to the user who is filling in the form.
+
+    The flow does not know its user, only the request that brings each answer does.
+    """
+    request = current_request.get()
+    user = request.get(KEY_HASS_USER) if request is not None else None
+    if user is None:
+        return None
+    return next(
+        (
+            person
+            for person in hass.states.async_all("person")
+            if person.attributes.get("user_id") == user.id
+        ),
+        None,
+    )
 
 
 def _stop_options(user_input: dict[str, Any]) -> dict[str, Any]:

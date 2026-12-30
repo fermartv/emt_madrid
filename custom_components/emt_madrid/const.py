@@ -22,6 +22,11 @@ LOCATION: Final = "location"
 
 DEFAULT_ICON: Final = "mdi:bus"
 
+MIN_SEARCH_RADIUS: Final = 100
+DEFAULT_SEARCH_RADIUS: Final = 300
+MAX_SEARCH_RADIUS: Final = 1000
+MAX_LINES_IN_SEARCH: Final = 5
+
 UPDATE_INTERVAL: Final = timedelta(seconds=60)
 BIKES_UPDATE_INTERVAL: Final = timedelta(minutes=2)
 INCIDENTS_UPDATE_INTERVAL: Final = timedelta(minutes=30)

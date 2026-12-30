@@ -82,7 +82,8 @@
         "invalid_auth": "EMT no longer accepts the password of the account.",
         "rate_limited": "The daily limit of requests of this account has been reached. Try again later.",
         "stop_not_found": "There is no stop with that number.",
-        "unknown": "EMT sent an unexpected answer. The details are in the log."
+        "unknown": "EMT sent an unexpected answer. The details are in the log.",
+        "zone_not_found": "Home Assistant does not know the location of this place. Choose another one."
       },
       "initiate_flow": {
         "reconfigure": "Configure stop",
@@ -103,6 +104,64 @@
           "description": "Choose the lines you want to follow at {stop}.",
           "title": "Stop options"
         },
+        "map": {
+          "data": {
+            "location": "Point",
+            "radius": "Search radius"
+          },
+          "data_description": {
+            "location": "Move the marker to the area where you want to search.",
+            "radius": "Maximum distance to the stop in a straight line."
+          },
+          "title": "Search on the map"
+        },
+        "my_location": {
+          "data": {
+            "radius": "Search radius"
+          },
+          "data_description": {
+            "radius": "Maximum distance to the stop in a straight line."
+          },
+          "description": "The search uses the last location that Home Assistant has for you.",
+          "title": "Near my location"
+        },
+        "nearby": {
+          "data": {
+            "stop": "Stop"
+          },
+          "data_description": {
+            "stop": "The closest ones come first. The stops you have already added are not shown."
+          },
+          "title": "Nearby stops"
+        },
+        "no_location": {
+          "description": "Home Assistant does not know where you are. Your user must be linked to a person in **Settings > People**, with a device that reports its location.\n\nYou can find the stop in another way:",
+          "menu_options": {
+            "number": "I know the stop number",
+            "map": "Search on the map",
+            "zone": "Near a place saved in Home Assistant"
+          },
+          "title": "Location not available"
+        },
+        "no_stops_nearby": {
+          "description": "There are no stops left to add within {radius} metres. Try a larger radius, another point, or another way to search:",
+          "menu_options": {
+            "number": "I know the stop number",
+            "map": "Search on the map",
+            "my_location": "Near my location",
+            "zone": "Near a place saved in Home Assistant"
+          },
+          "title": "No stops found"
+        },
+        "number": {
+          "data": {
+            "stop": "Stop number"
+          },
+          "data_description": {
+            "stop": "It is written on the bus stop sign."
+          },
+          "title": "Bus stop"
+        },
         "reconfigure": {
           "data": {
             "lines": "Lines",
@@ -118,13 +177,25 @@
           "title": "Stop options"
         },
         "user": {
-          "data": {
-            "stop": "Stop number"
-          },
-          "data_description": {
-            "stop": "It is written on the bus stop sign."
+          "description": "How do you want to find the stop?",
+          "menu_options": {
+            "number": "I know the stop number",
+            "map": "Search on the map",
+            "my_location": "Near my location",
+            "zone": "Near a place saved in Home Assistant"
           },
           "title": "Bus stop"
+        },
+        "zone": {
+          "data": {
+            "zone": "Place",
+            "radius": "Search radius"
+          },
+          "data_description": {
+            "zone": "Home, work or any other of your zones.",
+            "radius": "Maximum distance to the stop in a straight line."
+          },
+          "title": "Near a saved place"
         }
       }
     }

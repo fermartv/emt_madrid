@@ -1,6 +1,6 @@
 """Helpers for the EMT Madrid integration."""
 
-from emt_madrid import BikeStation, BusArrival, Line, Stop
+from emt_madrid import BikeStation, BusArrival, Line, NearbyStop, Stop
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
@@ -9,6 +9,7 @@ from .const import (
     CONF_STATION_ID,
     CONF_STOP_ID,
     DOMAIN,
+    MAX_LINES_IN_SEARCH,
     SUBENTRY_TYPE_BIKE_STATION,
     SUBENTRY_TYPE_STOP,
 )
@@ -81,6 +82,22 @@ def line_labels(stop: Stop) -> dict[str, str]:
         if destination not in destinations.setdefault(line.line_number, []):
             destinations[line.line_number].append(destination)
     return {number: f"{number} → {' / '.join(d)}" for number, d in destinations.items()}
+
+
+def nearby_stop_label(nearby: NearbyStop) -> str:
+    """Return the text that tells a stop from the others with the same name.
+
+    It is a single text because the options of a form cannot have a description.
+    """
+    stop = nearby.stop
+    lines = list(line_labels(stop).values())
+    summary = ", ".join(lines[:MAX_LINES_IN_SEARCH])
+    if hidden := len(lines[MAX_LINES_IN_SEARCH:]):
+        summary += f" (+{hidden})"
+    # The library returns "Unknown" when EMT does not send the address.
+    address = "" if stop.stop_address == "Unknown" else stop.stop_address
+    parts = [stop_title(stop), f"{nearby.distance} m", summary, address]
+    return " · ".join(part for part in parts if part)
 
 
 @callback

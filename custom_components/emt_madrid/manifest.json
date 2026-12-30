@@ -3,6 +3,7 @@
   "name": "EMT Madrid",
   "codeowners": ["@fermartv"],
   "config_flow": true,
+  "dependencies": ["http"],
   "documentation": "https://github.com/fermartv/emt_madrid",
   "integration_type": "service",
   "iot_class": "cloud_polling",

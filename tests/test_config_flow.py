@@ -16,11 +16,16 @@ ACCOUNT = {"email": EMAIL, "password": PASSWORD}
 
 
 async def start_adding_stop(hass: HomeAssistant, entry_id: str) -> str:
-    """Press the "Add stop" button and return the identifier of the flow."""
+    """Press "Add stop", choose to type its number and return the flow."""
     result = await hass.config_entries.subentries.async_init(
         (entry_id, "stop"), context={"source": SOURCE_USER}
     )
-    assert result["step_id"] == "user"
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["number", "map", "my_location", "zone"]
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"next_step_id": "number"}
+    )
+    assert result["step_id"] == "number"
     return result["flow_id"]
 
 

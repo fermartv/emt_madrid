@@ -186,6 +186,9 @@ async def test_choose_the_buses_when_adding_a_stop(
         (entry.entry_id, "stop"), context={"source": SOURCE_USER}
     )
     flow_id = result["flow_id"]
+    await hass.config_entries.subentries.async_configure(
+        flow_id, {"next_step_id": "number"}
+    )
     await hass.config_entries.subentries.async_configure(flow_id, {"stop": 72})
     result = await hass.config_entries.subentries.async_configure(
         flow_id, {"lines": ["27"], "show_buses_on_map": True}
