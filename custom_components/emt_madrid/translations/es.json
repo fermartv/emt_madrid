@@ -1,0 +1,190 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Esta cuenta ya está configurada.",
+      "reauth_successful": "La contraseña se ha actualizado."
+    },
+    "create_entry": {
+      "default": "Cuenta añadida. Ahora usa los botones «Añadir parada» y «Añadir estación de BiciMAD» de la integración para elegir lo que quieres seguir."
+    },
+    "error": {
+      "cannot_connect": "EMT no responde. Comprueba la conexión o prueba más tarde.",
+      "invalid_auth": "Email o contraseña incorrectos.",
+      "rate_limited": "La cuenta ha alcanzado su límite diario de consultas. Prueba más tarde.",
+      "unknown": "EMT ha dado una respuesta inesperada. Los detalles están en el registro."
+    },
+    "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Contraseña"
+        },
+        "data_description": {
+          "password": "La contraseña actual de tu cuenta de MobilityLabs."
+        },
+        "description": "EMT ya no acepta la contraseña de {email}.",
+        "title": "Vuelve a iniciar sesión"
+      },
+      "user": {
+        "data": {
+          "email": "Email",
+          "password": "Contraseña"
+        },
+        "data_description": {
+          "email": "El que usaste para registrarte en MobilityLabs.",
+          "password": "Home Assistant la guarda en su propia carpeta de configuración."
+        },
+        "description": "Necesitas una cuenta gratuita de [EMT MobilityLabs]({url}). Recuerda activarla con el correo que te envían.",
+        "title": "Cuenta de EMT MobilityLabs"
+      }
+    }
+  },
+  "config_subentries": {
+    "bike_station": {
+      "abort": {
+        "already_configured": "Esta estación ya está configurada.",
+        "cannot_connect": "EMT no responde. Prueba más tarde.",
+        "invalid_auth": "EMT ya no acepta la contraseña de la cuenta.",
+        "rate_limited": "La cuenta ha alcanzado su límite diario de consultas. Prueba más tarde.",
+        "unknown": "EMT ha dado una respuesta inesperada. Los detalles están en el registro."
+      },
+      "entry_type": "Estación de BiciMAD",
+      "error": {
+        "station_not_found": "Elige una de las estaciones de la lista."
+      },
+      "initiate_flow": {
+        "user": "Añadir estación de BiciMAD"
+      },
+      "step": {
+        "user": {
+          "data": {
+            "station": "Estación"
+          },
+          "data_description": {
+            "station": "Escribe su número o parte del nombre para encontrarla."
+          },
+          "title": "Estación de BiciMAD"
+        }
+      }
+    },
+    "stop": {
+      "abort": {
+        "already_configured": "Esta parada ya está configurada.",
+        "cannot_connect": "EMT no responde. Prueba más tarde.",
+        "invalid_auth": "EMT ya no acepta la contraseña de la cuenta.",
+        "rate_limited": "La cuenta ha alcanzado su límite diario de consultas. Prueba más tarde.",
+        "reconfigure_successful": "La parada se ha actualizado.",
+        "stop_not_found": "Esta parada ya no existe.",
+        "unknown": "EMT ha dado una respuesta inesperada. Los detalles están en el registro."
+      },
+      "entry_type": "Parada de autobús",
+      "error": {
+        "cannot_connect": "EMT no responde. Comprueba la conexión o prueba más tarde.",
+        "invalid_auth": "EMT ya no acepta la contraseña de la cuenta.",
+        "rate_limited": "La cuenta ha alcanzado su límite diario de consultas. Prueba más tarde.",
+        "stop_not_found": "No existe ninguna parada con ese número.",
+        "unknown": "EMT ha dado una respuesta inesperada. Los detalles están en el registro."
+      },
+      "initiate_flow": {
+        "reconfigure": "Configurar parada",
+        "user": "Añadir parada"
+      },
+      "step": {
+        "lines": {
+          "data": {
+            "lines": "Líneas",
+            "show_on_map": "Mostrar en el mapa"
+          },
+          "data_description": {
+            "lines": "Déjalas todas sin marcar para seguir cualquier línea, incluidas las futuras.",
+            "show_on_map": "Añade un sensor con la posición de la parada."
+          },
+          "description": "Elige las líneas que quieres seguir en {stop}.",
+          "title": "Opciones de la parada"
+        },
+        "reconfigure": {
+          "data": {
+            "lines": "Líneas",
+            "show_on_map": "Mostrar en el mapa"
+          },
+          "data_description": {
+            "lines": "Déjalas todas sin marcar para seguir cualquier línea, incluidas las futuras. Los sensores de las líneas que desmarques se eliminan.",
+            "show_on_map": "Añade un sensor con la posición de la parada. Si lo desactivas, se elimina."
+          },
+          "description": "Elige las líneas que quieres seguir en {stop}.",
+          "title": "Opciones de la parada"
+        },
+        "user": {
+          "data": {
+            "stop": "Número de parada"
+          },
+          "data_description": {
+            "stop": "Está escrito en el poste de la parada."
+          },
+          "title": "Parada de autobús"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "bikes": {
+        "name": "Bicis"
+      },
+      "free_docks": {
+        "name": "Huecos libres"
+      },
+      "incidents": {
+        "name": "Incidencias"
+      },
+      "next_bus": {
+        "name": "Línea {line}"
+      }
+    }
+  },
+  "exceptions": {
+    "account_not_loaded": {
+      "message": "No hay ninguna cuenta de EMT Madrid disponible. Comprueba su estado en la página de integraciones."
+    },
+    "cannot_connect": {
+      "message": "EMT no responde, prueba de nuevo. {error}"
+    },
+    "invalid_auth": {
+      "message": "Email o contraseña incorrectos."
+    },
+    "lines_not_found": {
+      "message": "Estas líneas no pasan por la parada {stop_id}: {lines}."
+    },
+    "several_accounts": {
+      "message": "Hay varias cuentas de EMT Madrid. Elige cuál usar."
+    },
+    "stop_not_found": {
+      "message": "La parada {stop_id} no existe."
+    }
+  },
+  "issues": {
+    "deprecated_yaml": {
+      "description": "Las paradas de EMT Madrid de tu configuración YAML se gestionan ahora desde la página de integraciones, con las mismas entidades y el mismo historial.\n\nComprueba que están todas, borra los bloques `platform: emt_madrid` de tu configuración y reinicia Home Assistant. Hasta entonces, las paradas que elimines desde la página de integraciones vuelven a aparecer en cada reinicio.",
+      "title": "EMT Madrid ya no necesita YAML"
+    }
+  },
+  "services": {
+    "get_arrivals": {
+      "description": "Devuelve los próximos autobuses de cualquier parada, aunque no esté configurada.",
+      "fields": {
+        "config_entry_id": {
+          "description": "Solo hace falta si tienes varias cuentas.",
+          "name": "Cuenta"
+        },
+        "lines": {
+          "description": "Líneas que incluir. Por defecto, todas.",
+          "name": "Líneas"
+        },
+        "stop_id": {
+          "description": "Número escrito en el poste de la parada.",
+          "name": "Número de parada"
+        }
+      },
+      "name": "Consultar llegadas"
+    }
+  }
+}

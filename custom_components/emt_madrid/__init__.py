@@ -1,1 +1,107 @@
 """EMT Madrid integration."""
+
+import asyncio
+
+from emt_madrid import EMTAccountClient, EMTError, InvalidCredentialsError
+
+from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
+
+from .const import DOMAIN, SUBENTRY_TYPE_BIKE_STATION, SUBENTRY_TYPE_STOP
+from .coordinator import (
+    BikesCoordinator,
+    EMTConfigEntry,
+    EMTRuntimeData,
+    IncidentsCoordinator,
+    StopCoordinator,
+)
+from .helpers import placeholder_title, stop_title
+from .services import async_setup_services
+from .yaml_import import async_import_yaml
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+PLATFORMS = [Platform.SENSOR]
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the actions and import the sensors configured in YAML."""
+    async_setup_services(hass)
+    async_import_yaml(hass, config)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: EMTConfigEntry) -> bool:
+    """Set up an account and its stops."""
+    account = EMTAccountClient(
+        entry.data[CONF_EMAIL],
+        entry.data[CONF_PASSWORD],
+        async_get_clientsession(hass),
+    )
+    try:
+        await account.validate_credentials()
+    except InvalidCredentialsError as err:
+        raise ConfigEntryAuthFailed(
+            translation_domain=DOMAIN, translation_key="invalid_auth"
+        ) from err
+    except EMTError as err:
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN,
+            translation_key="cannot_connect",
+            translation_placeholders={"error": str(err)},
+        ) from err
+
+    stops = {
+        subentry.subentry_id: StopCoordinator(hass, entry, account, subentry)
+        for subentry in entry.subentries.values()
+        if subentry.subentry_type == SUBENTRY_TYPE_STOP
+    }
+    has_bikes = any(
+        subentry.subentry_type == SUBENTRY_TYPE_BIKE_STATION
+        for subentry in entry.subentries.values()
+    )
+    incidents = IncidentsCoordinator(hass, entry, account) if stops else None
+    bikes = BikesCoordinator(hass, entry, account) if has_bikes else None
+
+    # Whatever fails must not hold back the rest, so its coordinator just keeps
+    # trying instead of making the whole account wait.
+    await asyncio.gather(
+        *(
+            coordinator.async_refresh()
+            for coordinator in (*stops.values(), incidents, bikes)
+            if coordinator
+        )
+    )
+
+    entry.runtime_data = EMTRuntimeData(account, stops, incidents, bikes)
+    _name_imported_stops(hass, entry)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(_async_reload))
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: EMTConfigEntry) -> bool:
+    """Unload an account."""
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def _async_reload(hass: HomeAssistant, entry: EMTConfigEntry) -> None:
+    """Apply the changes made to the account or its stops."""
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+@callback
+def _name_imported_stops(hass: HomeAssistant, entry: EMTConfigEntry) -> None:
+    """Name the stops imported from YAML, whose name was not known until now."""
+    for subentry_id, coordinator in entry.runtime_data.stops.items():
+        subentry = entry.subentries[subentry_id]
+        if coordinator.last_update_success and subentry.title == placeholder_title(
+            coordinator.stop_id
+        ):
+            hass.config_entries.async_update_subentry(
+                entry, subentry, title=stop_title(coordinator.data)
+            )

@@ -1,0 +1,26 @@
+{
+  "entity": {
+    "sensor": {
+      "bikes": {
+        "default": "mdi:bicycle"
+      },
+      "free_docks": {
+        "default": "mdi:parking"
+      },
+      "incidents": {
+        "default": "mdi:alert-outline"
+      },
+      "location": {
+        "default": "mdi:bus-stop"
+      },
+      "next_bus": {
+        "default": "mdi:bus"
+      }
+    }
+  },
+  "services": {
+    "get_arrivals": {
+      "service": "mdi:bus-clock"
+    }
+  }
+}

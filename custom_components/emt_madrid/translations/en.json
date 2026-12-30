@@ -1,0 +1,190 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "The password has been updated."
+    },
+    "create_entry": {
+      "default": "Account added. Now use the \"Add stop\" and \"Add BiciMAD station\" buttons of the integration to choose what you want to follow."
+    },
+    "error": {
+      "cannot_connect": "EMT is not answering. Check your connection or try again later.",
+      "invalid_auth": "Wrong email or password.",
+      "rate_limited": "The daily limit of requests of this account has been reached. Try again later.",
+      "unknown": "EMT sent an unexpected answer. The details are in the log."
+    },
+    "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "The current password of your MobilityLabs account."
+        },
+        "description": "EMT no longer accepts the password of {email}.",
+        "title": "Sign in again"
+      },
+      "user": {
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "email": "The one you used to register in MobilityLabs.",
+          "password": "Home Assistant stores it in its own configuration folder."
+        },
+        "description": "You need a free account of [EMT MobilityLabs]({url}). Remember to activate it with the email they send you.",
+        "title": "EMT MobilityLabs account"
+      }
+    }
+  },
+  "config_subentries": {
+    "bike_station": {
+      "abort": {
+        "already_configured": "This station is already configured.",
+        "cannot_connect": "EMT is not answering. Try again later.",
+        "invalid_auth": "EMT no longer accepts the password of the account.",
+        "rate_limited": "The daily limit of requests of this account has been reached. Try again later.",
+        "unknown": "EMT sent an unexpected answer. The details are in the log."
+      },
+      "entry_type": "BiciMAD station",
+      "error": {
+        "station_not_found": "Choose one of the stations of the list."
+      },
+      "initiate_flow": {
+        "user": "Add BiciMAD station"
+      },
+      "step": {
+        "user": {
+          "data": {
+            "station": "Station"
+          },
+          "data_description": {
+            "station": "Type its number or part of its name to find it."
+          },
+          "title": "BiciMAD station"
+        }
+      }
+    },
+    "stop": {
+      "abort": {
+        "already_configured": "This stop is already configured.",
+        "cannot_connect": "EMT is not answering. Try again later.",
+        "invalid_auth": "EMT no longer accepts the password of the account.",
+        "rate_limited": "The daily limit of requests of this account has been reached. Try again later.",
+        "reconfigure_successful": "The stop has been updated.",
+        "stop_not_found": "This stop no longer exists.",
+        "unknown": "EMT sent an unexpected answer. The details are in the log."
+      },
+      "entry_type": "Bus stop",
+      "error": {
+        "cannot_connect": "EMT is not answering. Check your connection or try again later.",
+        "invalid_auth": "EMT no longer accepts the password of the account.",
+        "rate_limited": "The daily limit of requests of this account has been reached. Try again later.",
+        "stop_not_found": "There is no stop with that number.",
+        "unknown": "EMT sent an unexpected answer. The details are in the log."
+      },
+      "initiate_flow": {
+        "reconfigure": "Configure stop",
+        "user": "Add stop"
+      },
+      "step": {
+        "lines": {
+          "data": {
+            "lines": "Lines",
+            "show_on_map": "Show on the map"
+          },
+          "data_description": {
+            "lines": "Leave them all unchecked to follow every line, including future ones.",
+            "show_on_map": "Adds a sensor with the position of the stop."
+          },
+          "description": "Choose the lines you want to follow at {stop}.",
+          "title": "Stop options"
+        },
+        "reconfigure": {
+          "data": {
+            "lines": "Lines",
+            "show_on_map": "Show on the map"
+          },
+          "data_description": {
+            "lines": "Leave them all unchecked to follow every line, including future ones. The sensors of the lines you uncheck are deleted.",
+            "show_on_map": "Adds a sensor with the position of the stop. It is deleted if you turn this off."
+          },
+          "description": "Choose the lines you want to follow at {stop}.",
+          "title": "Stop options"
+        },
+        "user": {
+          "data": {
+            "stop": "Stop number"
+          },
+          "data_description": {
+            "stop": "It is written on the bus stop sign."
+          },
+          "title": "Bus stop"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "bikes": {
+        "name": "Bikes"
+      },
+      "free_docks": {
+        "name": "Free docks"
+      },
+      "incidents": {
+        "name": "Service alerts"
+      },
+      "next_bus": {
+        "name": "Line {line}"
+      }
+    }
+  },
+  "exceptions": {
+    "account_not_loaded": {
+      "message": "There is no EMT Madrid account available. Check its status in the integrations page."
+    },
+    "cannot_connect": {
+      "message": "EMT is not answering, try again. {error}"
+    },
+    "invalid_auth": {
+      "message": "Wrong email or password."
+    },
+    "lines_not_found": {
+      "message": "These lines do not serve stop {stop_id}: {lines}."
+    },
+    "several_accounts": {
+      "message": "There are several EMT Madrid accounts. Choose which one to use."
+    },
+    "stop_not_found": {
+      "message": "Stop {stop_id} does not exist."
+    }
+  },
+  "issues": {
+    "deprecated_yaml": {
+      "description": "The EMT Madrid stops of your YAML configuration are now managed from the integrations page, with the same entities and history.\n\nCheck that they are all there, delete the `platform: emt_madrid` blocks from your configuration and restart Home Assistant. Until then, the stops you delete from the integrations page come back at every restart.",
+      "title": "EMT Madrid no longer needs YAML"
+    }
+  },
+  "services": {
+    "get_arrivals": {
+      "description": "Returns the upcoming buses of any stop, even if it is not configured.",
+      "fields": {
+        "config_entry_id": {
+          "description": "Only needed if you have several accounts.",
+          "name": "Account"
+        },
+        "lines": {
+          "description": "Lines to include. By default, all of them.",
+          "name": "Lines"
+        },
+        "stop_id": {
+          "description": "Number written on the bus stop sign.",
+          "name": "Stop number"
+        }
+      },
+      "name": "Get arrivals"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+"""Constants for the EMT Madrid integration."""
+
+from datetime import timedelta
+from typing import Final
+
+DOMAIN: Final = "emt_madrid"
+ATTRIBUTION: Final = "Data provided by EMT Madrid MobilityLabs"
+
+SUBENTRY_TYPE_STOP: Final = "stop"
+SUBENTRY_TYPE_BIKE_STATION: Final = "bike_station"
+
+CONF_STOP_ID: Final = "stop"
+CONF_BUS_LINES: Final = "lines"
+CONF_SHOW_ON_MAP: Final = "show_on_map"
+CONF_STOPS: Final = "stops"
+CONF_IMPORTED: Final = "imported"
+CONF_STATION_ID: Final = "station"
+
+DEFAULT_ICON: Final = "mdi:bus"
+
+UPDATE_INTERVAL: Final = timedelta(seconds=60)
+BIKES_UPDATE_INTERVAL: Final = timedelta(minutes=2)
+INCIDENTS_UPDATE_INTERVAL: Final = timedelta(minutes=30)
+RATE_LIMIT_PAUSE: Final = timedelta(minutes=15)
+
+MAX_MINUTES: Final = 45
