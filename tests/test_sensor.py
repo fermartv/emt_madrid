@@ -94,6 +94,18 @@ async def test_far_bus_is_shown_as_45_minutes(
     assert state.attributes["bus_estimate_seconds"] is None
 
 
+async def test_far_second_bus_is_shown_as_45_minutes(
+    hass: HomeAssistant, emt: FakeEMT, add_account: AddAccount
+) -> None:
+    """It is not the same as having no second bus."""
+    emt.stops[72].buses = [bus("27", BEYOND_HORIZON), bus("27", 300)]
+    await set_up(hass, add_account(stop_subentry(72, "27")))
+
+    state = hass.states.get(LINE_27)
+    assert state.state == "5"
+    assert state.attributes["next_bus"] == 45
+
+
 async def test_no_buses_is_unknown_but_available(
     hass: HomeAssistant, emt: FakeEMT, add_account: AddAccount
 ) -> None:

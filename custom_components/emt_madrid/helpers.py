@@ -47,17 +47,21 @@ def lines_by_number(stop: Stop) -> dict[str, Line]:
     return lines
 
 
-def next_bus(stop: Stop, line_number: str) -> BusArrival | None:
-    """Return the next bus of a line. The API does not sort them."""
-    return min(
+def upcoming_buses(stop: Stop, line_number: str) -> list[BusArrival]:
+    """Return the buses of a line, the closest first. The API does not sort them."""
+    return sorted(
         (
             bus
             for bus in stop.bus_arrivals
             if bus.line == line_number and bus.estimate_arrive_sec is not None
         ),
         key=lambda bus: bus.estimate_arrive_sec,
-        default=None,
     )
+
+
+def next_bus(stop: Stop, line_number: str) -> BusArrival | None:
+    """Return the next bus of a line."""
+    return next(iter(upcoming_buses(stop, line_number)), None)
 
 
 def incident_summary(incident: Incident) -> dict[str, Any]:

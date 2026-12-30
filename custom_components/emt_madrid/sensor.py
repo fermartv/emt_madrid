@@ -6,7 +6,7 @@ from functools import partial
 import logging
 from typing import Any
 
-from emt_madrid import BikeStation, Incident, Line
+from emt_madrid import BikeStation, BusArrival, Incident, Line
 
 from homeassistant.components.sensor import (
     DOMAIN as SENSOR_DOMAIN,
@@ -47,11 +47,11 @@ from .coordinator import (
 from .helpers import (
     incident_summary,
     lines_by_number,
-    next_bus,
     station_device,
     station_unique_id,
     stop_device,
     stop_unique_id,
+    upcoming_buses,
 )
 from .yaml_import import PLATFORM_SCHEMA  # noqa: F401
 
@@ -281,7 +281,8 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
     @property
     def native_value(self) -> int | None:
         """Return the minutes until the next bus, or None if there is none."""
-        return _limit(self._line.arrival) if self._line else None
+        buses = upcoming_buses(self.coordinator.data, self._line_number)
+        return _minutes(buses[0]) if self._line and buses else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
@@ -289,8 +290,9 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
         if (line := self._line) is None:
             return None
         stop = self.coordinator.data
+        buses = upcoming_buses(stop, self._line_number)
         attributes = {
-            ATTR_NEXT_UP: _limit(line.next_arrival),
+            ATTR_NEXT_UP: _minutes(buses[1]) if len(buses) > 1 else None,
             ATTR_LINE: line.line_number,
             ATTR_LINE_DESTINATION: line.destination,
             ATTR_LINE_ORIGIN: line.origin,
@@ -307,7 +309,8 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
             ATTR_BUS_DISTANCE: None,
             ATTR_BUS_ESTIMATE_SECONDS: None,
         }
-        if bus := next_bus(stop, self._line_number):
+        if buses:
+            bus = buses[0]
             attributes[ATTR_BUS_ID] = bus.bus_id
             attributes[ATTR_BUS_DISTANCE] = bus.distance_bus
             if not bus.is_beyond_horizon:
@@ -319,9 +322,14 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
         return attributes
 
 
-def _limit(minutes: int | None) -> int | None:
-    """Limit the minutes: beyond that, the API only says that the bus is far."""
-    return None if minutes is None else min(minutes, MAX_MINUTES)
+def _minutes(bus: BusArrival) -> int:
+    """Return the minutes until a bus arrives, with a limit.
+
+    Beyond that, the API usually only says that the bus is far.
+    """
+    if bus.estimate_arrive_min is None:
+        return MAX_MINUTES
+    return min(bus.estimate_arrive_min, MAX_MINUTES)
 
 
 class IncidentsSensor(CoordinatorEntity[IncidentsCoordinator], SensorEntity):
