@@ -303,6 +303,18 @@
         "name": "Autobús {line}"
       }
     },
+    "event": {
+      "incidents": {
+        "name": "Incidencia nueva",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "new_incident": "Incidencia nueva"
+            }
+          }
+        }
+      }
+    },
     "sensor": {
       "bikes": {
         "name": "Bicis"
@@ -344,6 +356,17 @@
       "title": "EMT Madrid ya no necesita YAML"
     }
   },
+  "selector": {
+    "incident_status": {
+      "options": {
+        "active": "Activas",
+        "upcoming": "Futuras",
+        "finished": "Terminadas",
+        "unknown": "Con fechas erróneas o sin fechas",
+        "all": "Todas"
+      }
+    }
+  },
   "services": {
     "get_arrivals": {
       "description": "Devuelve los próximos autobuses de cualquier parada, aunque no esté configurada.",
@@ -362,6 +385,24 @@
         }
       },
       "name": "Consultar llegadas"
+    },
+    "get_incidents": {
+      "description": "Devuelve las incidencias de cualquier línea, con su texto completo.",
+      "fields": {
+        "config_entry_id": {
+          "description": "Solo hace falta si tienes varias cuentas.",
+          "name": "Cuenta"
+        },
+        "lines": {
+          "description": "Líneas que incluir. Por defecto, todas.",
+          "name": "Líneas"
+        },
+        "status": {
+          "description": "Qué incidencias incluir. Por defecto, las activas.",
+          "name": "Estado"
+        }
+      },
+      "name": "Consultar incidencias"
     }
   }
 }

@@ -16,3 +16,26 @@ get_arrivals:
       selector:
         config_entry:
           integration: emt_madrid
+
+get_incidents:
+  fields:
+    lines:
+      example: '["27", "N26"]'
+      selector:
+        text:
+          multiple: true
+    status:
+      default: active
+      selector:
+        select:
+          translation_key: incident_status
+          options:
+            - active
+            - upcoming
+            - finished
+            - unknown
+            - all
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: emt_madrid

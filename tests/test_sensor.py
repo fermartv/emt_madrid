@@ -47,7 +47,6 @@ async def test_sensor_has_data_from_the_first_moment(
         "bus_id": 532,
         "bus_distance": 250,
         "bus_estimate_seconds": 125,
-        "incidents": [],
         "attribution": "Data provided by EMT Madrid MobilityLabs",
         "device_class": "duration",
         "friendly_name": "Cibeles Line 27",

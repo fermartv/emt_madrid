@@ -40,12 +40,13 @@ async def test_active_alerts_of_the_followed_lines(
     assert state.state == "1"
     assert state.attributes["incidents"] == [
         {
+            "incident_id": "('27', '150')-30/12/2026 7:30:00",
             "title": "Parada trasladada",
             "lines": ["27", "150"],
             "cause": "Obras",
             "effect": "Parada trasladada",
-            "start": datetime(2026, 12, 30, 7, 30, tzinfo=MADRID),
-            "end": datetime(2026, 12, 30, 12, 45, tzinfo=MADRID),
+            "start": "2026-12-30T07:30:00+01:00",
+            "end": "2026-12-30T12:45:00+01:00",
             "url": "http://feeds.emtmadrid.es/aviso.pdf",
         }
     ]
@@ -124,40 +125,3 @@ async def test_no_stops_no_requests(
     """An account can be only for BiciMAD."""
     await set_up(hass, add_account(station_subentry(1409, "5 - Fuencarral")))
     assert not emt.requests[REQUEST]
-
-
-async def test_each_line_has_its_own_alerts(
-    hass: HomeAssistant, emt: FakeEMT, add_account: AddAccount
-) -> None:
-    """An alert of line 5 says nothing about line 27."""
-    await set_up(hass, add_account(stop_subentry(72)))
-
-    alerts = {
-        line: [
-            alert["lines"]
-            for alert in hass.states.get(f"sensor.cibeles_line_{line}").attributes[
-                "incidents"
-            ]
-        ]
-        for line in ("27", "5")
-    }
-    assert alerts == {"27": [["27", "150"]], "5": [["5"]]}
-
-
-async def test_unknown_alerts_are_not_an_empty_list(
-    hass: HomeAssistant,
-    emt: FakeEMT,
-    add_account: AddAccount,
-    freezer: FrozenDateTimeFactory,
-) -> None:
-    """The arrivals keep working, and the alerts come back within a minute."""
-    emt.failing.add("incidents")
-    await set_up(hass, add_account(stop_subentry(72, "27")))
-    state = hass.states.get("sensor.cibeles_line_27")
-    assert state.state == "2"
-    assert state.attributes["incidents"] is None
-
-    emt.failing.clear()
-    await next_update(hass, freezer, after=INCIDENTS_UPDATE_INTERVAL)
-    await next_update(hass, freezer)
-    assert len(hass.states.get("sensor.cibeles_line_27").attributes["incidents"]) == 1

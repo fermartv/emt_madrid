@@ -5,6 +5,11 @@
         "default": "mdi:bus"
       }
     },
+    "event": {
+      "incidents": {
+        "default": "mdi:alert-plus-outline"
+      }
+    },
     "sensor": {
       "bikes": {
         "default": "mdi:bicycle"
@@ -29,6 +34,9 @@
   "services": {
     "get_arrivals": {
       "service": "mdi:bus-clock"
+    },
+    "get_incidents": {
+      "service": "mdi:alert-outline"
     }
   }
 }

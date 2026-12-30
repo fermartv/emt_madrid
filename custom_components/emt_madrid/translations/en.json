@@ -303,6 +303,18 @@
         "name": "Bus {line}"
       }
     },
+    "event": {
+      "incidents": {
+        "name": "New service alert",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "new_incident": "New alert"
+            }
+          }
+        }
+      }
+    },
     "sensor": {
       "bikes": {
         "name": "Bikes"
@@ -344,6 +356,17 @@
       "title": "EMT Madrid no longer needs YAML"
     }
   },
+  "selector": {
+    "incident_status": {
+      "options": {
+        "active": "Active",
+        "upcoming": "Upcoming",
+        "finished": "Finished",
+        "unknown": "With wrong or missing dates",
+        "all": "All"
+      }
+    }
+  },
   "services": {
     "get_arrivals": {
       "description": "Returns the upcoming buses of any stop, even if it is not configured.",
@@ -362,6 +385,24 @@
         }
       },
       "name": "Get arrivals"
+    },
+    "get_incidents": {
+      "description": "Returns the service alerts of any line, with their complete text.",
+      "fields": {
+        "config_entry_id": {
+          "description": "Only needed if you have several accounts.",
+          "name": "Account"
+        },
+        "lines": {
+          "description": "Lines to include. By default, all of them.",
+          "name": "Lines"
+        },
+        "status": {
+          "description": "Which alerts to include. By default, the active ones.",
+          "name": "Status"
+        }
+      },
+      "name": "Get service alerts"
     }
   }
 }

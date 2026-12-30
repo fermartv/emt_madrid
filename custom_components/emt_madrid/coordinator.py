@@ -2,7 +2,7 @@
 
 from abc import abstractmethod
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 import logging
 
 from emt_madrid import (
@@ -18,7 +18,9 @@ from emt_madrid import (
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .const import (
     BIKES_UPDATE_INTERVAL,
@@ -27,6 +29,7 @@ from .const import (
     CONF_SHOW_ON_MAP,
     CONF_STOP_ID,
     DOMAIN,
+    INCIDENTS_MEMORY,
     INCIDENTS_UPDATE_INTERVAL,
     RATE_LIMIT_PAUSE,
     UPDATE_INTERVAL,
@@ -124,12 +127,28 @@ class StopCoordinator(EMTCoordinator[Stop]):
         served = lines_by_number(self.data)
         return [line for line in self.selected_lines or served if line in served]
 
+    def is_affected_by(self, incident: Incident) -> bool:
+        """Return whether an alert is about any of the lines to follow."""
+        if self.data is None:
+            return False
+        lines = self.selected_lines or lines_by_number(self.data)
+        return any(incident.affects(line) for line in lines)
+
     async def _async_request(self) -> Stop:
         return await self._account.get_arrivals(self.stop_id)
 
 
+def incidents_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, str]]:
+    """Return the file with the known alerts and the last time each one was active."""
+    return Store(hass, 1, f"{DOMAIN}.{entry_id}.incidents")
+
+
 class IncidentsCoordinator(EMTCoordinator[list[Incident]]):
-    """Request the active service alerts once for all the stops."""
+    """Request the active service alerts once for all the stops.
+
+    It remembers the alerts of the whole network, not only the ones of the stops, so
+    that following another stop or line does not make its old alerts look new.
+    """
 
     def __init__(
         self, hass: HomeAssistant, entry: EMTConfigEntry, account: EMTAccountClient
@@ -138,9 +157,33 @@ class IncidentsCoordinator(EMTCoordinator[list[Incident]]):
         super().__init__(
             hass, entry, account, "EMT incidents", INCIDENTS_UPDATE_INTERVAL
         )
+        self.new_incidents: list[Incident] = []
+        self._store = incidents_store(hass, entry.entry_id)
 
     async def _async_request(self) -> list[Incident]:
-        return await self._account.get_incidents()
+        self.new_incidents = []
+        incidents = await self._account.get_incidents()
+        known = await self._store.async_load()
+        if known is not None:
+            self.new_incidents = [
+                incident for incident in incidents if incident.incident_id not in known
+            ]
+        await self._store.async_save(
+            _remember(known or {}, incidents, dt_util.utcnow())
+        )
+        return incidents
+
+
+def _remember(
+    known: dict[str, str], active: list[Incident], now: datetime
+) -> dict[str, str]:
+    """Add the active alerts and forget the ones that ended long ago.
+
+    They are not forgotten at once because EMT could stop sending one for a while.
+    """
+    oldest = (now - INCIDENTS_MEMORY).isoformat()
+    recent = {key: last_seen for key, last_seen in known.items() if last_seen > oldest}
+    return recent | {incident.incident_id: now.isoformat() for incident in active}
 
 
 class BikesCoordinator(EMTCoordinator[dict[int, BikeStation]]):

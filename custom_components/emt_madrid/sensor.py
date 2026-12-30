@@ -45,6 +45,7 @@ from .coordinator import (
     StopCoordinator,
 )
 from .helpers import (
+    incident_summary,
     lines_by_number,
     next_bus,
     station_device,
@@ -160,7 +161,6 @@ def _follow_lines(
         entities: list[SensorEntity] = [
             BusLineSensor(
                 coordinator,
-                entry.runtime_data.incidents,
                 number,
                 subentry.data.get(CONF_ICON),
                 keep_yaml_entity_id=subentry.data.get(CONF_IMPORTED, False),
@@ -249,12 +249,10 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
     _attr_has_entity_name = True
     _attr_native_unit_of_measurement = UnitOfTime.MINUTES
     _attr_translation_key = "next_bus"
-    _unrecorded_attributes = frozenset({ATTR_INCIDENTS})
 
     def __init__(
         self,
         coordinator: StopCoordinator,
-        incidents: IncidentsCoordinator | None,
         line_number: str,
         icon: str | None,
         *,
@@ -262,7 +260,6 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator)
-        self._incidents_coordinator = incidents
         self._line_number = line_number
         self._attr_unique_id = stop_unique_id(coordinator.stop_id, line_number)
         self._attr_translation_placeholders = {"line": line_number}
@@ -275,18 +272,6 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
     @property
     def _line(self) -> Line | None:
         return lines_by_number(self.coordinator.data).get(self._line_number)
-
-    @property
-    def _incidents(self) -> list[dict[str, Any]] | None:
-        """Return the alerts of the line, or None if they are unknown."""
-        incidents = self._incidents_coordinator
-        if incidents is None or not incidents.last_update_success:
-            return None
-        return [
-            _incident_attributes(incident)
-            for incident in incidents.data
-            if incident.affects(self._line_number)
-        ]
 
     @property
     def available(self) -> bool:
@@ -321,7 +306,6 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
             ATTR_BUS_ID: None,
             ATTR_BUS_DISTANCE: None,
             ATTR_BUS_ESTIMATE_SECONDS: None,
-            ATTR_INCIDENTS: self._incidents,
         }
         if bus := next_bus(stop, self._line_number):
             attributes[ATTR_BUS_ID] = bus.bus_id
@@ -338,19 +322,6 @@ class BusLineSensor(CoordinatorEntity[StopCoordinator], SensorEntity):
 def _limit(minutes: int | None) -> int | None:
     """Limit the minutes: beyond that, the API only says that the bus is far."""
     return None if minutes is None else min(minutes, MAX_MINUTES)
-
-
-def _incident_attributes(incident: Incident) -> dict[str, Any]:
-    """Return the summary of an alert. The link has the complete text."""
-    return {
-        "title": incident.title,
-        "lines": incident.lines,
-        "cause": incident.cause,
-        "effect": incident.effect,
-        "start": incident.start,
-        "end": incident.end,
-        "url": incident.url,
-    }
 
 
 class IncidentsSensor(CoordinatorEntity[IncidentsCoordinator], SensorEntity):
@@ -374,11 +345,10 @@ class IncidentsSensor(CoordinatorEntity[IncidentsCoordinator], SensorEntity):
 
     @property
     def _incidents(self) -> list[Incident]:
-        lines = self._stop.selected_lines or lines_by_number(self._stop.data)
         return [
             incident
             for incident in self.coordinator.data
-            if any(incident.affects(line) for line in lines)
+            if self._stop.is_affected_by(incident)
         ]
 
     @property
@@ -390,9 +360,7 @@ class IncidentsSensor(CoordinatorEntity[IncidentsCoordinator], SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return a summary of each alert. The link has the complete text."""
         return {
-            ATTR_INCIDENTS: [
-                _incident_attributes(incident) for incident in self._incidents
-            ]
+            ATTR_INCIDENTS: [incident_summary(incident) for incident in self._incidents]
         }
 
 

@@ -30,6 +30,7 @@ MAX_LINES_IN_SEARCH: Final = 5
 UPDATE_INTERVAL: Final = timedelta(seconds=60)
 BIKES_UPDATE_INTERVAL: Final = timedelta(minutes=2)
 INCIDENTS_UPDATE_INTERVAL: Final = timedelta(minutes=30)
+INCIDENTS_MEMORY: Final = timedelta(days=30)
 RATE_LIMIT_PAUSE: Final = timedelta(minutes=15)
 
 MAX_MINUTES: Final = 45

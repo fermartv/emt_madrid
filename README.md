@@ -109,7 +109,6 @@ Each stop is a device, with a sensor for each line. The data is updated every mi
 | bus_id | int | ID of the next bus. |
 | bus_distance | int | Distance (in metres) from the next bus to the stop. |
 | bus_estimate_seconds | int | Estimated arrival time in seconds for the next bus. Empty when the arrival time is over 45 minutes. |
-| incidents | list | Active [service alerts](#service-alerts) of the line. Empty list when there are none, and no value when they could not be obtained. |
 
 Some days EMT does not publish the schedule of a stop. In that case `start_time`, `end_time`, `max_frequency` and `min_frequency` are empty.
 
@@ -117,30 +116,46 @@ Some days EMT does not publish the schedule of a stop. In that case `start_time`
 
 Each stop has a sensor with the number of active alerts (detours, moved stops...) that affect the lines you follow. It is updated every 30 minutes. The alerts that have not started yet are not included.
 
-The attribute `incidents` is a list with the `title`, `lines`, `cause`, `effect`, `start`, `end` and `url` of each alert. The sensor of each line has the same attribute with only its own alerts. It is not saved in the history.
+The attribute `incidents` is a list with the `incident_id`, `title`, `lines`, `cause`, `effect`, `start`, `end` and `url` of each alert. It is not saved in the history. The complete text of the alerts is available with the action [`emt_madrid.get_incidents`](#action-get-the-service-alerts).
 
 EMT publishes the alerts by line, not by stop, so an alert can be about another part of the route.
 
-This automation notifies you when there is a new alert. Replace the entity ID with yours:
+This card shows the alerts of a stop. Replace the entity ID with yours:
+
+```yaml
+type: markdown
+content: |
+  {% for incident in state_attr('sensor.cibeles_casa_de_america_service_alerts', 'incidents') or [] %}
+  - **{{ incident.lines | join(', ') }}**: [{{ incident.title }}]({{ incident.url }})
+  {% else %}
+  There are no alerts.
+  {% endfor %}
+```
+
+#### New alerts
+
+Each stop also has an `event` entity that announces each new alert once, with the same details as attributes: `incident_id`, `title`, `lines`, `cause`, `effect`, `start`, `end` and `url`. Its state is the time of the last one.
+
+- The alerts that are already active when you add your first stop are not announced, and neither are the old alerts of the stops or lines you add later.
+- The alerts published while Home Assistant was stopped are announced when it starts.
+- An alert planned for another day is announced when it starts.
+
+This automation notifies you of each new alert. Replace the entity ID with yours, and keep `mode: queued` because several alerts can arrive at the same time:
 
 ```yaml
 automation:
   - alias: "New alert at my stop"
+    mode: queued
     triggers:
       - trigger: state
-        entity_id: sensor.cibeles_casa_de_america_service_alerts
-        not_from: ["unavailable", "unknown"]
+        entity_id: event.cibeles_casa_de_america_new_service_alert
+        not_from: "unavailable"
         not_to: ["unavailable", "unknown"]
-    conditions:
-      - "{{ trigger.to_state.state | int > trigger.from_state.state | int }}"
     actions:
       - action: notify.notify
         data:
-          title: "EMT alerts"
-          message: >
-            {% for incident in trigger.to_state.attributes.incidents %}
-            {{ incident.title }} {{ incident.url }}
-            {% endfor %}
+          title: "EMT: lines {{ trigger.to_state.attributes.lines | join(', ') }}"
+          message: "{{ trigger.to_state.attributes.title }} {{ trigger.to_state.attributes.url or '' }}"
 ```
 
 ### Map
@@ -302,6 +317,51 @@ This example adds a card where you type the number of a stop, press a button and
 
 The times are the ones of the moment you type the number. Press the button to update them.
 
+## Action: get the service alerts
+
+The action `emt_madrid.get_incidents` returns the alerts of any line, with their complete text. Each call makes a request.
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| lines | No | Lines to include. By default, all of them. |
+| status | No | `active` (default), `upcoming`, `finished`, `unknown` (the dates are missing or wrong) or `all`. |
+| config_entry_id | No | Account to use. Only needed if you have several. |
+
+```yaml
+script:
+  upcoming_alerts:
+    sequence:
+      - action: emt_madrid.get_incidents
+        data:
+          lines: ["27", "5"]
+          status: upcoming
+        response_variable: alerts
+      - action: notify.notify
+        data:
+          message: >
+            {% for incident in alerts.incidents %}
+            {{ incident.start | as_datetime | as_local }}: {{ incident.title }}
+            {% else %}
+            No upcoming alerts
+            {% endfor %}
+```
+
+The response has the same details as the sensor, plus `status` and `description`. `incidents` is an empty list when there are no alerts:
+
+```yaml
+incidents:
+  - incident_id: "1234"
+    title: "Obras: Doctor Esquerdo, afectadas 6 líneas de EMT."
+    lines: ["2", "143"]
+    cause: Obras
+    effect: Parada trasladada
+    start: "2026-09-17T08:00:00+02:00"
+    end: "2027-09-14T16:28:00+02:00"
+    url: http://feeds.emtmadrid.es:8082/docs/parada-151.pdf
+    status: active
+    description: La parada 151 se traslada 30 metros.
+```
+
 ## Development
 
 The project uses [uv](https://docs.astral.sh/uv/). To run the tests with a local copy of the [emt-madrid](https://github.com/fermartv/EMTMadrid) library in the folder next to this one:
@@ -318,7 +378,7 @@ Python 3.13 tests against Home Assistant 2026.2, and Python 3.14 against a more 
 - [x] Add unique_id to allow modifying sensor names.
 - [x] UI configuration.
 - [x] Action to get the arrivals of any stop.
-- [x] Service alerts of the lines you follow.
+- [x] Service alerts of the lines you follow, with an event for each new one.
 - [x] Show the stops and the BiciMAD stations on the map.
 - [x] Show the next buses on the map.
 - [x] BiciMAD stations.

@@ -1,6 +1,8 @@
 """Helpers for the EMT Madrid integration."""
 
-from emt_madrid import BikeStation, BusArrival, Line, NearbyStop, Stop
+from typing import Any
+
+from emt_madrid import BikeStation, BusArrival, Incident, Line, NearbyStop, Stop
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
@@ -56,6 +58,24 @@ def next_bus(stop: Stop, line_number: str) -> BusArrival | None:
         key=lambda bus: bus.estimate_arrive_sec,
         default=None,
     )
+
+
+def incident_summary(incident: Incident) -> dict[str, Any]:
+    """Return the details of an alert, without its long text.
+
+    The dates are texts because the events are saved as JSON, and they must look the
+    same after a restart.
+    """
+    return {
+        "incident_id": incident.incident_id,
+        "title": incident.title,
+        "lines": incident.lines,
+        "cause": incident.cause,
+        "effect": incident.effect,
+        "start": incident.start.isoformat() if incident.start else None,
+        "end": incident.end.isoformat() if incident.end else None,
+        "url": incident.url,
+    }
 
 
 def stop_unique_id(stop_id: int, name: str) -> str:

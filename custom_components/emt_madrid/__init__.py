@@ -26,6 +26,7 @@ from .coordinator import (
     EMTRuntimeData,
     IncidentsCoordinator,
     StopCoordinator,
+    incidents_store,
 )
 from .helpers import (
     placeholder_title,
@@ -38,7 +39,7 @@ from .yaml_import import async_import_yaml
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS = [Platform.DEVICE_TRACKER, Platform.SENSOR]
+PLATFORMS = [Platform.DEVICE_TRACKER, Platform.EVENT, Platform.SENSOR]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -80,6 +81,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: EMTConfigEntry) -> bool:
     incidents = IncidentsCoordinator(hass, entry, account) if stops else None
     bikes = BikesCoordinator(hass, entry, account) if has_bikes else None
 
+    if incidents is None:
+        # What was known would be out of date when a stop is added again.
+        await incidents_store(hass, entry.entry_id).async_remove()
+
     # Whatever fails must not hold back the rest, so its coordinator just keeps
     # trying instead of making the whole account wait.
     await asyncio.gather(
@@ -101,6 +106,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: EMTConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: EMTConfigEntry) -> bool:
     """Unload an account."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: EMTConfigEntry) -> None:
+    """Delete the file of an account."""
+    await incidents_store(hass, entry.entry_id).async_remove()
 
 
 async def _async_reload(hass: HomeAssistant, entry: EMTConfigEntry) -> None:
