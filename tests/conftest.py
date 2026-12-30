@@ -80,7 +80,7 @@ def add_account(hass: HomeAssistant) -> AddAccount:
     def add(*stops: ConfigSubentryData, email: str = EMAIL) -> MockConfigEntry:
         entry = MockConfigEntry(
             domain=DOMAIN,
-            title=email,
+            title="EMT Madrid",
             unique_id=email,
             data={CONF_EMAIL: email, CONF_PASSWORD: PASSWORD},
             subentries_data=stops,

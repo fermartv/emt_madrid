@@ -61,6 +61,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    ACCOUNT_TITLE,
     CONF_BUS_LINES,
     CONF_IMPORTED,
     CONF_SHOW_BUSES_ON_MAP,
@@ -196,7 +197,7 @@ class EMTConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             if not errors:
                 return self.async_create_entry(
-                    title=email,
+                    title=ACCOUNT_TITLE,
                     data={CONF_EMAIL: email, CONF_PASSWORD: user_input[CONF_PASSWORD]},
                 )
 
@@ -265,7 +266,7 @@ class EMTConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         if entry is None:
             return self.async_create_entry(
-                title=import_data[CONF_EMAIL],
+                title=ACCOUNT_TITLE,
                 data={
                     CONF_EMAIL: import_data[CONF_EMAIL],
                     CONF_PASSWORD: import_data[CONF_PASSWORD],

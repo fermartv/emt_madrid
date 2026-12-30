@@ -6,6 +6,9 @@ from typing import Final
 DOMAIN: Final = "emt_madrid"
 ATTRIBUTION: Final = "Data provided by EMT Madrid MobilityLabs"
 
+# Home Assistant writes this title in its log, so it must not be the email.
+ACCOUNT_TITLE: Final = "EMT Madrid"
+
 SUBENTRY_TYPE_STOP: Final = "stop"
 SUBENTRY_TYPE_BIKE_STATION: Final = "bike_station"
 

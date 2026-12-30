@@ -51,7 +51,7 @@ async def test_add_account(hass: HomeAssistant, emt: FakeEMT) -> None:
     await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Someone@Example.com"
+    assert result["title"] == "EMT Madrid"
     assert result["data"] == {"email": "Someone@Example.com", "password": PASSWORD}
     assert result["result"].unique_id == EMAIL
     assert result["result"].state is ConfigEntryState.LOADED

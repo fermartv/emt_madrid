@@ -48,6 +48,8 @@ Repeat these steps for each stop or station. Turn on **Show on the map** if you 
 
 You can change the lines and the map options later with **Configure stop** in the menu of the stop, or **Configure station** in the one of the station. If you change your MobilityLabs password, Home Assistant will ask you for the new one.
 
+Every account is called "EMT Madrid", because Home Assistant writes that name in its log and your email should not be there. If you add several accounts, use **Rename** in the menu of each one to tell them apart.
+
 ### Finding a stop or a station
 
 | Option | Use it when |

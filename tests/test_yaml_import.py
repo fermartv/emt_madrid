@@ -55,6 +55,7 @@ async def test_blocks_become_stops_of_an_account(
         hass, block(72, lines=["27"], icon="mdi:fountain"), block(4490)
     )
 
+    assert entry.title == "EMT Madrid"
     assert entry.data == {"email": EMAIL, "password": PASSWORD}
     assert stops_of(entry) == [
         {"stop": 72, "lines": ["27"], "icon": "mdi:fountain"},
@@ -228,6 +229,39 @@ async def test_stop_imported_while_the_account_starts(
     await start
     await hass.async_block_till_done()
     assert hass.states.get("sensor.bus_n5_alcala").state == "1"
+
+
+async def test_wrong_password_does_not_log_the_email(
+    hass: HomeAssistant, emt: FakeEMT, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Home Assistant writes the title of the account in its own messages."""
+    emt.passwords[EMAIL] = "changed"
+    (entry,) = await start_with_yaml(hass, block(72))
+
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert "could not authenticate" in caplog.text
+    assert EMAIL not in caplog.text.lower()
+
+
+async def test_cancelled_setup_does_not_log_the_email(
+    hass: HomeAssistant, emt: FakeEMT, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Home Assistant can be restarted while the account is being reloaded."""
+    (entry,) = await start_with_yaml(hass, block(72))
+    await hass.config_entries.async_unload(entry.entry_id)
+    emt.requests.clear()
+    emt.stops_allowed.clear()
+    setup = hass.async_create_task(hass.config_entries.async_setup(entry.entry_id))
+    async with asyncio.timeout(5):
+        while not emt.requests["transport/busemtmad/stops/72/detail"]:
+            await asyncio.sleep(0)
+
+    setup.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await setup
+
+    assert "integration cancelled" in caplog.text
+    assert EMAIL not in caplog.text.lower()
 
 
 async def test_an_open_form_does_not_block_the_import(
