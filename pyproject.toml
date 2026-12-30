@@ -1,0 +1,29 @@
+[project]
+name = "emt-madrid-home-assistant"
+version = "3.0.0"
+description = "EMT Madrid integration for Home Assistant"
+requires-python = ">=3.13.2"
+
+[dependency-groups]
+dev = [
+    "pytest-homeassistant-custom-component>=0.13.316",
+    "ruff>=0.12.3",
+]
+
+[tool.uv]
+package = false
+# The test plugin does not declare the versions that Home Assistant pins.
+constraint-dependencies = ["habluetooth<8"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+extend-select = ["B", "I", "SIM", "UP"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["homeassistant"]
+known-third-party = ["emt_madrid"]
+combine-as-imports = true

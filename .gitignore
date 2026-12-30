@@ -16,3 +16,8 @@
 *.pyc
 
 /homeassistant
+/.venv
+/.pytest_cache
+/.ruff_cache
+/.coverage
+/uv.lock
