@@ -40,24 +40,25 @@ It requires Home Assistant 2026.2 or later.
 Everything is configured from the Home Assistant UI:
 
 1. Go to **Settings > Devices & services > Add integration**, search for "EMT Madrid" and enter your MobilityLabs email and password.
-2. In the page of the integration, press **Add stop** and choose how to [find the stop](#finding-a-stop). Then choose the lines you want to follow. If you do not select any, you will have a sensor for every line of the stop.
+2. In the page of the integration, press **Add stop** and choose how to [find the stop](#finding-a-stop-or-a-station). Then choose the lines you want to follow. If you do not select any, you will have a sensor for every line of the stop.
 
-For a BiciMAD station, press **Add BiciMAD station** and search for it by number or name.
+For a BiciMAD station, press **Add BiciMAD station** and [find it](#finding-a-stop-or-a-station) in the same way.
 
 Repeat these steps for each stop or station. Turn on **Show on the map** if you want to see the stop on the [map](#map), and **Show its buses on the map** to see the buses that are coming.
 
 You can change the lines and the map options later with **Configure stop** in the menu of the stop. If you change your MobilityLabs password, Home Assistant will ask you for the new one.
 
-### Finding a stop
+### Finding a stop or a station
 
 | Option | Use it when |
 |---|---|
 | **I know the stop number** | You have the number written on the bus stop sign. |
+| **I know the number or the name** | You want to search the list of BiciMAD stations. |
 | **Search on the map** | You want to move a marker to any point. |
-| **Near my location** | You are close to the stop. |
-| **Near a place saved in Home Assistant** | You want the stops around your home, your work or any other zone. |
+| **Near my location** | You are close to the stop or the station. |
+| **Near a place saved in Home Assistant** | You want what is around your home, your work or any other zone. |
 
-The last three show the stops within the radius you choose, between 100 and 1,000 metres (300 by default), the closest first, with their lines, destinations and address. The stops you have already added are not in the list.
+The last three show the stops or the stations within the radius you choose, between 100 and 1,000 metres (300 by default), the closest first. The stops come with their lines, destinations and address, and the stations with their address. The ones you have already added are not in the list.
 
 **Near my location** uses the last location that Home Assistant has for you, not the one of the browser. Your user must be linked to a person in **Settings > People**, with a device that reports its location, such as a phone with the Home Assistant app.
 

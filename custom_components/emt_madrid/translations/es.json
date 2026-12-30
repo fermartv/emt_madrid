@@ -49,13 +49,67 @@
       },
       "entry_type": "Estación de BiciMAD",
       "error": {
-        "station_not_found": "Elige una de las estaciones de la lista."
+        "cannot_connect": "EMT no responde. Comprueba la conexión o prueba más tarde.",
+        "invalid_auth": "EMT ya no acepta la contraseña de la cuenta.",
+        "rate_limited": "La cuenta ha alcanzado su límite diario de consultas. Prueba más tarde.",
+        "station_not_found": "Elige una de las estaciones de la lista.",
+        "unknown": "EMT ha dado una respuesta inesperada. Los detalles están en el registro.",
+        "zone_not_found": "Home Assistant no conoce la ubicación de este lugar. Elige otro."
       },
       "initiate_flow": {
         "user": "Añadir estación de BiciMAD"
       },
       "step": {
-        "user": {
+        "map": {
+          "data": {
+            "location": "Punto",
+            "radius": "Radio de búsqueda"
+          },
+          "data_description": {
+            "location": "Mueve el marcador a la zona donde quieres buscar.",
+            "radius": "Distancia máxima a la estación en línea recta."
+          },
+          "title": "Buscar en el mapa"
+        },
+        "my_location": {
+          "data": {
+            "radius": "Radio de búsqueda"
+          },
+          "data_description": {
+            "radius": "Distancia máxima a la estación en línea recta."
+          },
+          "description": "Se busca alrededor de la última ubicación tuya que tiene Home Assistant.",
+          "title": "Cerca de mi ubicación"
+        },
+        "nearby": {
+          "data": {
+            "station": "Estación"
+          },
+          "data_description": {
+            "station": "Las más cercanas aparecen primero. Las que ya has añadido no se muestran."
+          },
+          "title": "Estaciones cercanas"
+        },
+        "no_location": {
+          "description": "Home Assistant no sabe dónde estás. Tu usuario debe estar vinculado a una persona en **Ajustes > Personas**, con un dispositivo que envíe su ubicación.\n\nPuedes buscar la estación de otra forma:",
+          "menu_options": {
+            "number": "Sé el número o el nombre",
+            "map": "Buscar en el mapa",
+            "zone": "Cerca de un lugar guardado en Home Assistant"
+          },
+          "title": "Ubicación no disponible"
+        },
+        "nothing_nearby": {
+          "description": "No quedan estaciones por añadir a menos de {radius} metros. Prueba con un radio mayor, otro punto u otra forma de buscar:",
+          "menu_options": {
+            "number": "Sé el número o el nombre",
+            "map": "Buscar en el mapa",
+            "my_location": "Cerca de mi ubicación",
+            "zone": "Cerca de un lugar guardado en Home Assistant"
+          },
+          "title": "No se han encontrado estaciones"
+        },
+        "number": {
           "data": {
             "station": "Estación"
           },
@@ -63,6 +117,27 @@
             "station": "Escribe su número o parte del nombre para encontrarla."
           },
           "title": "Estación de BiciMAD"
+        },
+        "user": {
+          "description": "¿Cómo quieres buscar la estación?",
+          "menu_options": {
+            "number": "Sé el número o el nombre",
+            "map": "Buscar en el mapa",
+            "my_location": "Cerca de mi ubicación",
+            "zone": "Cerca de un lugar guardado en Home Assistant"
+          },
+          "title": "Estación de BiciMAD"
+        },
+        "zone": {
+          "data": {
+            "zone": "Lugar",
+            "radius": "Radio de búsqueda"
+          },
+          "data_description": {
+            "zone": "Casa, trabajo o cualquier otra de tus zonas.",
+            "radius": "Distancia máxima a la estación en línea recta."
+          },
+          "title": "Cerca de un lugar guardado"
         }
       }
     },
@@ -143,7 +218,7 @@
           },
           "title": "Ubicación no disponible"
         },
-        "no_stops_nearby": {
+        "nothing_nearby": {
           "description": "No quedan paradas por añadir a menos de {radius} metros. Prueba con un radio mayor, otro punto u otra forma de buscar:",
           "menu_options": {
             "number": "Sé el número de la parada",

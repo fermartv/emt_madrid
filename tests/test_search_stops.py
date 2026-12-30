@@ -7,12 +7,18 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockUser
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
-from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.setup import async_setup_component
 
-from .conftest import AddAccount, set_up, stop_subentry
+from .conftest import (
+    AddAccount,
+    answer,
+    open_search,
+    set_up,
+    stop_subentry,
+    suggested,
+)
 from .fake_emt import FakeEMT, line
 
 SOL = {"latitude": 40.41678, "longitude": -3.70379}
@@ -27,32 +33,6 @@ def around_sol(radius: int) -> str:
 def stop_options(result: dict[str, Any]) -> list[dict[str, str]]:
     """Return the stops offered by the form."""
     return result["data_schema"].schema["stop"].config["options"]
-
-
-def suggested(result: dict[str, Any], name: str) -> Any:
-    """Return the value that a field shows when the form is opened."""
-    return next(
-        field.description["suggested_value"]
-        for field in result["data_schema"].schema
-        if field == name
-    )
-
-
-async def answer(
-    hass: HomeAssistant, result: dict[str, Any], user_input: dict[str, Any]
-) -> dict[str, Any]:
-    """Send an answer to the flow that returned the result."""
-    return await hass.config_entries.subentries.async_configure(
-        result["flow_id"], user_input
-    )
-
-
-async def open_search(hass: HomeAssistant, entry_id: str, method: str) -> dict:
-    """Press "Add stop" and choose how to search."""
-    result = await hass.config_entries.subentries.async_init(
-        (entry_id, "stop"), context={"source": SOURCE_USER}
-    )
-    return await answer(hass, result, {"next_step_id": method})
 
 
 @pytest.fixture
@@ -167,7 +147,7 @@ async def test_no_stops_nearby(
 
     result = await answer(hass, result, {"location": SOL, "radius": 100})
     assert result["type"] is FlowResultType.MENU
-    assert result["step_id"] == "no_stops_nearby"
+    assert result["step_id"] == "nothing_nearby"
     assert result["description_placeholders"] == {"radius": "100"}
 
     result = await answer(hass, result, {"next_step_id": "map"})
@@ -186,7 +166,7 @@ async def test_every_stop_nearby_is_configured(
     result = await open_search(hass, entry.entry_id, "map")
 
     result = await answer(hass, result, {"location": SOL, "radius": 300})
-    assert result["step_id"] == "no_stops_nearby"
+    assert result["step_id"] == "nothing_nearby"
 
 
 async def test_search_can_be_retried(
@@ -234,9 +214,11 @@ async def browser(
     return await hass_client()
 
 
-async def choose_my_location(browser: TestClient, entry_id: str) -> dict[str, Any]:
-    """Press "Add stop" and choose to search near the user."""
-    response = await browser.post(FLOW_URL, json={"handler": [entry_id, "stop"]})
+async def choose_my_location(
+    browser: TestClient, entry_id: str, element: str = "stop"
+) -> dict[str, Any]:
+    """Press the button that adds an element and choose to search near the user."""
+    response = await browser.post(FLOW_URL, json={"handler": [entry_id, element]})
     flow = await response.json()
     response = await browser.post(
         f"{FLOW_URL}/{flow['flow_id']}", json={"next_step_id": "my_location"}
@@ -273,6 +255,7 @@ async def test_search_near_the_user_who_opened_the_form(
 
 
 @pytest.mark.parametrize("has_person", [True, False])
+@pytest.mark.parametrize("element", ["stop", "bike_station"])
 async def test_user_without_location(
     hass: HomeAssistant,
     nearby: FakeEMT,
@@ -280,6 +263,7 @@ async def test_user_without_location(
     hass_admin_user: MockUser,
     browser: TestClient,
     has_person: bool,
+    element: str,
 ) -> None:
     """The form explains it and offers the other ways to search."""
     if has_person:
@@ -287,7 +271,7 @@ async def test_user_without_location(
     entry = add_account()
     await set_up(hass, entry)
 
-    result = await choose_my_location(browser, entry.entry_id)
+    result = await choose_my_location(browser, entry.entry_id, element)
 
     assert result["type"] == "menu"
     assert result["step_id"] == "no_location"

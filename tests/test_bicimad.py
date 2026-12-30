@@ -4,13 +4,19 @@ from freezegun.api import FrozenDateTimeFactory
 import pytest
 
 from custom_components.emt_madrid.const import BIKES_UPDATE_INTERVAL
-from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 
-from .conftest import AddAccount, next_update, set_up, station_subentry, stop_subentry
+from .conftest import (
+    AddAccount,
+    next_update,
+    open_search,
+    set_up,
+    station_subentry,
+    stop_subentry,
+)
 from .fake_emt import FakeEMT, station
 
 BIKES = "sensor.5_fuencarral_bikes"
@@ -113,9 +119,7 @@ async def test_add_station(
     entry = add_account(CELENQUE)
     await set_up(hass, entry)
 
-    result = await hass.config_entries.subentries.async_init(
-        (entry.entry_id, "bike_station"), context={"source": SOURCE_USER}
-    )
+    result = await open_search(hass, entry.entry_id, "number", "bike_station")
     selector = result["data_schema"].schema["station"]
     assert selector.config["options"] == [
         "5 - Fuencarral",
@@ -140,9 +144,7 @@ async def test_station_must_be_in_the_list(
     """Free text is rejected, even if it is the internal ID of a station."""
     entry = add_account()
     await set_up(hass, entry)
-    form = await hass.config_entries.subentries.async_init(
-        (entry.entry_id, "bike_station"), context={"source": SOURCE_USER}
-    )
+    form = await open_search(hass, entry.entry_id, "number", "bike_station")
 
     result = await hass.config_entries.subentries.async_configure(
         form["flow_id"], {"station": text}
@@ -164,9 +166,7 @@ async def test_station_cannot_be_added_twice(
     """Not even in another account, if it was added with this form already open."""
     entry = add_account()
     await set_up(hass, entry)
-    form = await hass.config_entries.subentries.async_init(
-        (entry.entry_id, "bike_station"), context={"source": SOURCE_USER}
-    )
+    form = await open_search(hass, entry.entry_id, "number", "bike_station")
     add_account(FUENCARRAL, email="other@example.com")
 
     result = await hass.config_entries.subentries.async_configure(
@@ -183,7 +183,5 @@ async def test_add_station_explains_why_it_is_not_possible(
     await set_up(hass, entry)
     emt.is_down = True
 
-    result = await hass.config_entries.subentries.async_init(
-        (entry.entry_id, "bike_station"), context={"source": SOURCE_USER}
-    )
+    result = await open_search(hass, entry.entry_id, "number", "bike_station")
     assert result["reason"] == "cannot_connect"

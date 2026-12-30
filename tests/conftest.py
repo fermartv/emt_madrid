@@ -13,7 +13,7 @@ from pytest_homeassistant_custom_component.common import (
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.emt_madrid.const import DOMAIN, UPDATE_INTERVAL
-from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.config_entries import SOURCE_USER, ConfigSubentryData
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import HomeAssistant, callback
 
@@ -106,3 +106,31 @@ async def next_update(
     freezer.tick(after + timedelta(seconds=1))
     async_fire_time_changed(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
+
+
+def suggested(result: dict[str, Any], name: str) -> Any:
+    """Return the value that a field shows when the form is opened."""
+    return next(
+        field.description["suggested_value"]
+        for field in result["data_schema"].schema
+        if field == name
+    )
+
+
+async def answer(
+    hass: HomeAssistant, result: dict[str, Any], user_input: dict[str, Any]
+) -> dict[str, Any]:
+    """Send an answer to the flow that returned the result."""
+    return await hass.config_entries.subentries.async_configure(
+        result["flow_id"], user_input
+    )
+
+
+async def open_search(
+    hass: HomeAssistant, entry_id: str, method: str, element: str = "stop"
+) -> dict[str, Any]:
+    """Press the button that adds an element and choose how to search."""
+    result = await hass.config_entries.subentries.async_init(
+        (entry_id, element), context={"source": SOURCE_USER}
+    )
+    return await answer(hass, result, {"next_step_id": method})

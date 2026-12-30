@@ -1,5 +1,6 @@
 """Config flow for the EMT Madrid integration."""
 
+from abc import ABC, abstractmethod
 from collections.abc import Mapping
 import logging
 import string
@@ -79,8 +80,10 @@ from .helpers import (
     configured_station_ids,
     configured_stop_ids,
     line_labels,
+    nearby_station_label,
     nearby_stop_label,
     placeholder_title,
+    station_distance,
     station_title,
     stop_title,
 )
@@ -281,26 +284,10 @@ class EMTConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_abort(reason="already_configured")
 
 
-class EMTSubentryFlow(ConfigSubentryFlow):
+class EMTSubentryFlow(ConfigSubentryFlow, ABC):
     """Common parts of the elements that can be added to an account."""
 
-    def _get_account(self) -> EMTAccountClient:
-        """Return the client of the account, even if it is not loaded."""
-        entry: EMTConfigEntry = self._get_entry()
-        if entry.state is ConfigEntryState.LOADED:
-            return entry.runtime_data.account
-        return EMTAccountClient(
-            entry.data[CONF_EMAIL],
-            entry.data[CONF_PASSWORD],
-            async_get_clientsession(self.hass),
-        )
-
-
-class StopSubentryFlow(EMTSubentryFlow):
-    """Add a stop to an account, or change its options."""
-
-    _stop: Stop
-    _nearby_stops: dict[str, str]
+    _nearby: dict[str, str]
 
     def __init__(self) -> None:
         """Start with the search that the forms suggest."""
@@ -312,16 +299,16 @@ class StopSubentryFlow(EMTSubentryFlow):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Ask how to look for the stop."""
+        """Ask how to look for the element."""
         return self.async_show_menu(
             step_id="user", menu_options=["number", "map", "my_location", "zone"]
         )
 
+    @abstractmethod
     async def async_step_number(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Ask for the number of the stop."""
-        return await self._async_choose_stop("number", STOP_SCHEMA, user_input)
+        """Ask for the element directly, without searching around a place."""
 
     async def async_step_map(
         self, user_input: dict[str, Any] | None = None
@@ -365,36 +352,129 @@ class StopSubentryFlow(EMTSubentryFlow):
             step_id="no_location", menu_options=["number", "map", "zone"]
         )
 
-    async def async_step_no_stops_nearby(
+    async def async_step_nothing_nearby(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Offer to change a search without results."""
         return self.async_show_menu(
-            step_id="no_stops_nearby",
+            step_id="nothing_nearby",
             menu_options=["number", "map", "my_location", "zone"],
             description_placeholders={
                 "radius": str(int(self._last_search[CONF_RADIUS]))
             },
         )
 
+    @abstractmethod
     async def async_step_nearby(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Ask for one of the stops found, the closest first."""
-        schema = vol.Schema(
+        """Ask for one of the elements found, the closest first."""
+
+    @abstractmethod
+    async def _async_find_nearby(
+        self, latitude: float, longitude: float, radius: int
+    ) -> dict[str, str]:
+        """Return the label of each element that can be added, the closest first."""
+
+    async def _async_search(
+        self,
+        step_id: str,
+        schema: vol.Schema,
+        user_input: dict[str, Any] | None,
+        location: dict[str, float] | None,
+    ) -> SubentryFlowResult:
+        """Show a form that asks where to search and continue with the results."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._last_search |= user_input
+            errors = await self._async_load_nearby(location)
+            if not errors and self._nearby:
+                return await self.async_step_nearby()
+            if not errors:
+                return await self.async_step_nothing_nearby()
+
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(schema, self._last_search),
+            errors=errors,
+        )
+
+    async def _async_load_nearby(
+        self, location: dict[str, float] | None
+    ) -> dict[str, str]:
+        """Look for elements around a point and return the errors of the form."""
+        if location is None:
+            return {"base": "zone_not_found"}
+        try:
+            self._nearby = await self._async_find_nearby(
+                location[ATTR_LATITUDE],
+                location[ATTR_LONGITUDE],
+                int(self._last_search[CONF_RADIUS]),
+            )
+        except EMTError as err:
+            return {"base": _error_key(err)}
+        return {}
+
+    def _nearby_schema(self, key: str) -> vol.Schema:
+        """Return the form that offers the elements found."""
+        return vol.Schema(
             {
-                vol.Required(CONF_STOP_ID): SelectSelector(
+                vol.Required(key): SelectSelector(
                     SelectSelectorConfig(
                         options=[
-                            SelectOptionDict(value=stop_id, label=label)
-                            for stop_id, label in self._nearby_stops.items()
+                            SelectOptionDict(value=value, label=label)
+                            for value, label in self._nearby.items()
                         ],
                         mode=SelectSelectorMode.LIST,
                     )
                 )
             }
         )
-        return await self._async_choose_stop("nearby", schema, user_input)
+
+    def _get_account(self) -> EMTAccountClient:
+        """Return the client of the account, even if it is not loaded."""
+        entry: EMTConfigEntry = self._get_entry()
+        if entry.state is ConfigEntryState.LOADED:
+            return entry.runtime_data.account
+        return EMTAccountClient(
+            entry.data[CONF_EMAIL],
+            entry.data[CONF_PASSWORD],
+            async_get_clientsession(self.hass),
+        )
+
+
+class StopSubentryFlow(EMTSubentryFlow):
+    """Add a stop to an account, or change its options."""
+
+    _stop: Stop
+
+    async def async_step_number(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Ask for the number of the stop."""
+        return await self._async_choose_stop("number", STOP_SCHEMA, user_input)
+
+    async def async_step_nearby(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Ask for one of the stops found, the closest first."""
+        return await self._async_choose_stop(
+            "nearby", self._nearby_schema(CONF_STOP_ID), user_input
+        )
+
+    async def _async_find_nearby(
+        self, latitude: float, longitude: float, radius: int
+    ) -> dict[str, str]:
+        """Request the stops around a point."""
+        nearby = await self._get_account().get_stops_near(
+            latitude=latitude, longitude=longitude, radius=radius
+        )
+        configured = configured_stop_ids(self.hass)
+        return {
+            str(item.stop.stop_id): nearby_stop_label(item)
+            for item in sorted(nearby, key=lambda item: item.distance)
+            if item.stop.stop_id not in configured
+        }
 
     async def _async_choose_stop(
         self, step_id: str, schema: vol.Schema, user_input: dict[str, Any] | None
@@ -414,51 +494,6 @@ class StopSubentryFlow(EMTSubentryFlow):
             data_schema=self.add_suggested_values_to_schema(schema, user_input),
             errors=errors,
         )
-
-    async def _async_search(
-        self,
-        step_id: str,
-        schema: vol.Schema,
-        user_input: dict[str, Any] | None,
-        location: dict[str, float] | None,
-    ) -> SubentryFlowResult:
-        """Show a form that asks where to search and continue with the stops."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            self._last_search |= user_input
-            errors = await self._async_load_nearby_stops(location)
-            if not errors and self._nearby_stops:
-                return await self.async_step_nearby()
-            if not errors:
-                return await self.async_step_no_stops_nearby()
-
-        return self.async_show_form(
-            step_id=step_id,
-            data_schema=self.add_suggested_values_to_schema(schema, self._last_search),
-            errors=errors,
-        )
-
-    async def _async_load_nearby_stops(
-        self, location: dict[str, float] | None
-    ) -> dict[str, str]:
-        """Request the stops around a point and return the errors of the form."""
-        if location is None:
-            return {"base": "zone_not_found"}
-        try:
-            nearby = await self._get_account().get_stops_near(
-                latitude=location[ATTR_LATITUDE],
-                longitude=location[ATTR_LONGITUDE],
-                radius=int(self._last_search[CONF_RADIUS]),
-            )
-        except EMTError as err:
-            return {"base": _error_key(err)}
-        configured = configured_stop_ids(self.hass)
-        self._nearby_stops = {
-            str(item.stop.stop_id): nearby_stop_label(item)
-            for item in sorted(nearby, key=lambda item: item.distance)
-            if item.stop.stop_id not in configured
-        }
-        return {}
 
     async def async_step_lines(
         self, user_input: dict[str, Any] | None = None
@@ -579,15 +614,16 @@ def _stop_options(user_input: dict[str, Any]) -> dict[str, Any]:
 class BikeStationSubentryFlow(EMTSubentryFlow):
     """Add a BiciMAD station to an account."""
 
+    _stations: list[BikeStation] | None = None
     _station_ids: dict[str, int]
 
-    async def async_step_user(
+    async def async_step_number(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Ask for the station, which can be searched by number or name."""
         if user_input is None:
             try:
-                stations = await self._get_account().get_bike_stations()
+                stations = await self._async_get_stations()
             except EMTError as err:
                 return self.async_abort(reason=_error_key(err))
             configured = configured_station_ids(self.hass)
@@ -602,6 +638,48 @@ class BikeStationSubentryFlow(EMTSubentryFlow):
         station_id = self._station_ids.get(title)
         if station_id is None:
             return self._show_station_form({CONF_STATION_ID: "station_not_found"})
+        return self._add_station(station_id, title)
+
+    async def async_step_nearby(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Ask for one of the stations found, the closest first."""
+        if user_input is None:
+            return self.async_show_form(
+                step_id="nearby", data_schema=self._nearby_schema(CONF_STATION_ID)
+            )
+        station_id = int(user_input[CONF_STATION_ID])
+        title = next(
+            station_title(station)
+            for station in await self._async_get_stations()
+            if station.station_id == station_id
+        )
+        return self._add_station(station_id, title)
+
+    async def _async_find_nearby(
+        self, latitude: float, longitude: float, radius: int
+    ) -> dict[str, str]:
+        """Choose the stations around a point from the complete list."""
+        configured = configured_station_ids(self.hass)
+        found = [
+            (distance, station)
+            for station in await self._async_get_stations()
+            if station.station_id not in configured
+            and (distance := station_distance(station, latitude, longitude)) is not None
+            and distance <= radius
+        ]
+        return {
+            str(station.station_id): nearby_station_label(station, distance)
+            for distance, station in sorted(found, key=lambda item: item[0])
+        }
+
+    async def _async_get_stations(self) -> list[BikeStation]:
+        """Return every station, with a single request for the whole form."""
+        if self._stations is None:
+            self._stations = await self._get_account().get_bike_stations()
+        return self._stations
+
+    def _add_station(self, station_id: int, title: str) -> SubentryFlowResult:
         if station_id in configured_station_ids(self.hass):
             return self.async_abort(reason="already_configured")
         return self.async_create_entry(
@@ -617,7 +695,7 @@ class BikeStationSubentryFlow(EMTSubentryFlow):
         # options are titles because a typed number could match the ID of another
         # station.
         return self.async_show_form(
-            step_id="user",
+            step_id="number",
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_STATION_ID): SelectSelector(

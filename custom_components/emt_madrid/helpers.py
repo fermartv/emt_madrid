@@ -4,6 +4,7 @@ from emt_madrid import BikeStation, BusArrival, Line, NearbyStop, Stop
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.util.location import distance
 
 from .const import (
     CONF_STATION_ID,
@@ -97,6 +98,23 @@ def nearby_stop_label(nearby: NearbyStop) -> str:
     # The library returns "Unknown" when EMT does not send the address.
     address = "" if stop.stop_address == "Unknown" else stop.stop_address
     parts = [stop_title(stop), f"{nearby.distance} m", summary, address]
+    return " · ".join(part for part in parts if part)
+
+
+def station_distance(
+    station: BikeStation, latitude: float, longitude: float
+) -> int | None:
+    """Return the metres to a station, if EMT publishes its position."""
+    if not station.coordinates:
+        return None
+    station_longitude, station_latitude = station.coordinates
+    metres = distance(latitude, longitude, station_latitude, station_longitude)
+    return None if metres is None else round(metres)
+
+
+def nearby_station_label(station: BikeStation, metres: int) -> str:
+    """Return the text that describes a station found around a point."""
+    parts = [station_title(station), f"{metres} m", station.address]
     return " · ".join(part for part in parts if part)
 
 
