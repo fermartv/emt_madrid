@@ -16,15 +16,19 @@ It requires Home Assistant 2026.3 or later.
 
 ## Installation
 
-### HACS installation
+### Marketplace installation
 
-1. Open Home Assistant and go to HACS (Home Assistant Community Store).
-2. In HACS, go to the "Integrations" tab and click on the three dots in the top right corner.
-3. Select "Custom repositories" and enter the repository URL: `https://github.com/fermartv/emt_madrid`.
-4. Select the category as "Integration" and click "Add."
-5. Once the repository is added, search for "EMT-Madrid bus" in HACS and click "Install."
-6. Restart Home Assistant.
+The Marketplace is included in Home Assistant 2026.11 and later. In earlier versions, follow the [manual installation](#manual-installation).
 
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fermartv&repository=emt_madrid&category=integration)
+
+If you prefer to do it by hand:
+
+1. Go to **Settings > Marketplace**. Only administrators can see it.
+2. Select **Add from link** in the upper-right corner.
+3. Enter `https://github.com/fermartv/emt_madrid` in **GitHub link** and select **Add**. If it asks you to connect your GitHub account, follow the steps on the screen.
+4. Open the page of the repository and select **Install**. Check the version and select **Install** again.
+5. If Home Assistant asks you to restart, do it.
 
 ### Manual installation
 
@@ -39,8 +43,12 @@ It requires Home Assistant 2026.3 or later.
 
 Everything is configured from the Home Assistant UI:
 
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=emt_madrid)
+
 1. Go to **Settings > Devices & services > Add integration**, search for "EMT Madrid" and enter your MobilityLabs email and password.
 2. In the page of the integration, press **Add stop** and choose how to [find the stop](#finding-a-stop-or-a-station). Then choose the lines you want to follow. If you do not select any, you will have a sensor for every line of the stop.
+
+![How to add a bus stop by its number](example_add_stop.gif)
 
 For a BiciMAD station, press **Add BiciMAD station** and [find it](#finding-a-stop-or-a-station) in the same way.
 
