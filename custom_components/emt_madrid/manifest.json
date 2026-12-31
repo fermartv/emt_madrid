@@ -1,8 +1,13 @@
 {
   "domain": "emt_madrid",
   "name": "EMT Madrid",
+  "categories": [
+    "vehicles_transport.public_transport",
+    "vehicles_transport.bikes_scooters"
+  ],
   "codeowners": ["@fermartv"],
   "config_flow": true,
+  "connectivity": ["cloud"],
   "dependencies": ["http"],
   "documentation": "https://github.com/fermartv/emt_madrid",
   "integration_type": "service",
