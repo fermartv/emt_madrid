@@ -166,7 +166,7 @@ The stops and the BiciMAD stations with **Show on the map** turned on have one m
 
 The option is off by default, also for the stops and stations you already had. If EMT does not publish the position, the sensor is not created.
 
-![Bus stop on the map](example_map.png)
+![Bus stop and the next buses of its lines on the map](example_map.png)
 
 The stops with **Show its buses on the map** turned on have a `device_tracker` for each line you follow, with the position of its next bus. Its marker is the number of the line. It is also off by default, and it does not make additional requests. It has the attributes `line`, `destination` and `bus_id`.
 
