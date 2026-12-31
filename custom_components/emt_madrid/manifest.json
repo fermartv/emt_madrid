@@ -10,5 +10,5 @@
   "issue_tracker": "https://github.com/fermartv/emt_madrid/issues",
   "loggers": ["emt_madrid"],
   "requirements": ["emt-madrid>=2.0.0"],
-  "version": "3.0.0b1"
+  "version": "3.0.0"
 }
