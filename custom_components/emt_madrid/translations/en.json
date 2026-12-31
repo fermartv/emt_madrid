@@ -1,0 +1,408 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "The password has been updated."
+    },
+    "create_entry": {
+      "default": "Account added. Now use the \"Add stop\" and \"Add BiciMAD station\" buttons of the integration to choose what you want to follow."
+    },
+    "error": {
+      "cannot_connect": "EMT is not answering. Check your connection or try again later.",
+      "invalid_auth": "Wrong email or password.",
+      "rate_limited": "The daily limit of requests of this account has been reached. Try again later.",
+      "unknown": "EMT sent an unexpected answer. The details are in the log."
+    },
+    "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "The current password of your MobilityLabs account."
+        },
+        "description": "EMT no longer accepts the password of {email}.",
+        "title": "Sign in again"
+      },
+      "user": {
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "email": "The one you used to register in MobilityLabs.",
+          "password": "Home Assistant stores it in its own configuration folder."
+        },
+        "description": "You need a free account of [EMT MobilityLabs]({url}). Remember to activate it with the email they send you.",
+        "title": "EMT MobilityLabs account"
+      }
+    }
+  },
+  "config_subentries": {
+    "bike_station": {
+      "abort": {
+        "already_configured": "This station is already configured.",
+        "cannot_connect": "EMT is not answering. Try again later.",
+        "invalid_auth": "EMT no longer accepts the password of the account.",
+        "rate_limited": "The daily limit of requests of this account has been reached. Try again later.",
+        "reconfigure_successful": "The station has been updated.",
+        "unknown": "EMT sent an unexpected answer. The details are in the log."
+      },
+      "entry_type": "BiciMAD station",
+      "error": {
+        "cannot_connect": "EMT is not answering. Check your connection or try again later.",
+        "invalid_auth": "EMT no longer accepts the password of the account.",
+        "rate_limited": "The daily limit of requests of this account has been reached. Try again later.",
+        "station_not_found": "Choose one of the stations of the list.",
+        "unknown": "EMT sent an unexpected answer. The details are in the log.",
+        "zone_not_found": "Home Assistant does not know the location of this place. Choose another one."
+      },
+      "initiate_flow": {
+        "reconfigure": "Configure station",
+        "user": "Add BiciMAD station"
+      },
+      "step": {
+        "map": {
+          "data": {
+            "location": "Point",
+            "radius": "Search radius"
+          },
+          "data_description": {
+            "location": "Move the marker to the area where you want to search.",
+            "radius": "Maximum distance to the station in a straight line."
+          },
+          "title": "Search on the map"
+        },
+        "my_location": {
+          "data": {
+            "radius": "Search radius"
+          },
+          "data_description": {
+            "radius": "Maximum distance to the station in a straight line."
+          },
+          "description": "The search uses the last location that Home Assistant has for you.",
+          "title": "Near my location"
+        },
+        "nearby": {
+          "data": {
+            "station": "Station"
+          },
+          "data_description": {
+            "station": "The closest ones come first. The stations you have already added are not shown."
+          },
+          "title": "Nearby stations"
+        },
+        "no_location": {
+          "description": "Home Assistant does not know where you are. Your user must be linked to a person in **Settings > People**, with a device that reports its location.\n\nYou can find the station in another way:",
+          "menu_options": {
+            "number": "I know the number or the name",
+            "map": "Search on the map",
+            "zone": "Near a place saved in Home Assistant"
+          },
+          "title": "Location not available"
+        },
+        "nothing_nearby": {
+          "description": "There are no stations left to add within {radius} metres. Try a larger radius, another point, or another way to search:",
+          "menu_options": {
+            "number": "I know the number or the name",
+            "map": "Search on the map",
+            "my_location": "Near my location",
+            "zone": "Near a place saved in Home Assistant"
+          },
+          "title": "No stations found"
+        },
+        "number": {
+          "data": {
+            "station": "Station"
+          },
+          "data_description": {
+            "station": "Type its number or part of its name to find it."
+          },
+          "title": "BiciMAD station"
+        },
+        "options": {
+          "data": {
+            "show_on_map": "Show on the map"
+          },
+          "data_description": {
+            "show_on_map": "Adds a sensor with the position of the station."
+          },
+          "description": "Choose how to follow {station}.",
+          "title": "Station options"
+        },
+        "reconfigure": {
+          "data": {
+            "show_on_map": "Show on the map"
+          },
+          "data_description": {
+            "show_on_map": "Adds a sensor with the position of the station. It is deleted if you turn this off."
+          },
+          "description": "Choose how to follow {station}.",
+          "title": "Station options"
+        },
+        "user": {
+          "description": "How do you want to find the station?",
+          "menu_options": {
+            "number": "I know the number or the name",
+            "map": "Search on the map",
+            "my_location": "Near my location",
+            "zone": "Near a place saved in Home Assistant"
+          },
+          "title": "BiciMAD station"
+        },
+        "zone": {
+          "data": {
+            "zone": "Place",
+            "radius": "Search radius"
+          },
+          "data_description": {
+            "zone": "Home, work or any other of your zones.",
+            "radius": "Maximum distance to the station in a straight line."
+          },
+          "title": "Near a saved place"
+        }
+      }
+    },
+    "stop": {
+      "abort": {
+        "already_configured": "This stop is already configured.",
+        "cannot_connect": "EMT is not answering. Try again later.",
+        "invalid_auth": "EMT no longer accepts the password of the account.",
+        "rate_limited": "The daily limit of requests of this account has been reached. Try again later.",
+        "reconfigure_successful": "The stop has been updated.",
+        "stop_not_found": "This stop no longer exists.",
+        "unknown": "EMT sent an unexpected answer. The details are in the log."
+      },
+      "entry_type": "Bus stop",
+      "error": {
+        "cannot_connect": "EMT is not answering. Check your connection or try again later.",
+        "invalid_auth": "EMT no longer accepts the password of the account.",
+        "rate_limited": "The daily limit of requests of this account has been reached. Try again later.",
+        "stop_not_found": "There is no stop with that number.",
+        "unknown": "EMT sent an unexpected answer. The details are in the log.",
+        "zone_not_found": "Home Assistant does not know the location of this place. Choose another one."
+      },
+      "initiate_flow": {
+        "reconfigure": "Configure stop",
+        "user": "Add stop"
+      },
+      "step": {
+        "lines": {
+          "data": {
+            "lines": "Lines",
+            "show_on_map": "Show on the map",
+            "show_buses_on_map": "Show its buses on the map"
+          },
+          "data_description": {
+            "lines": "Leave them all unchecked to follow every line, including future ones.",
+            "show_on_map": "Adds a sensor with the position of the stop.",
+            "show_buses_on_map": "Adds the position of the next bus of each line, updated every minute."
+          },
+          "description": "Choose the lines you want to follow at {stop}.",
+          "title": "Stop options"
+        },
+        "map": {
+          "data": {
+            "location": "Point",
+            "radius": "Search radius"
+          },
+          "data_description": {
+            "location": "Move the marker to the area where you want to search.",
+            "radius": "Maximum distance to the stop in a straight line."
+          },
+          "title": "Search on the map"
+        },
+        "my_location": {
+          "data": {
+            "radius": "Search radius"
+          },
+          "data_description": {
+            "radius": "Maximum distance to the stop in a straight line."
+          },
+          "description": "The search uses the last location that Home Assistant has for you.",
+          "title": "Near my location"
+        },
+        "nearby": {
+          "data": {
+            "stop": "Stop"
+          },
+          "data_description": {
+            "stop": "The closest ones come first. The stops you have already added are not shown."
+          },
+          "title": "Nearby stops"
+        },
+        "no_location": {
+          "description": "Home Assistant does not know where you are. Your user must be linked to a person in **Settings > People**, with a device that reports its location.\n\nYou can find the stop in another way:",
+          "menu_options": {
+            "number": "I know the stop number",
+            "map": "Search on the map",
+            "zone": "Near a place saved in Home Assistant"
+          },
+          "title": "Location not available"
+        },
+        "nothing_nearby": {
+          "description": "There are no stops left to add within {radius} metres. Try a larger radius, another point, or another way to search:",
+          "menu_options": {
+            "number": "I know the stop number",
+            "map": "Search on the map",
+            "my_location": "Near my location",
+            "zone": "Near a place saved in Home Assistant"
+          },
+          "title": "No stops found"
+        },
+        "number": {
+          "data": {
+            "stop": "Stop number"
+          },
+          "data_description": {
+            "stop": "It is written on the bus stop sign."
+          },
+          "title": "Bus stop"
+        },
+        "reconfigure": {
+          "data": {
+            "lines": "Lines",
+            "show_on_map": "Show on the map",
+            "show_buses_on_map": "Show its buses on the map"
+          },
+          "data_description": {
+            "lines": "Leave them all unchecked to follow every line, including future ones. The sensors of the lines you uncheck are deleted.",
+            "show_on_map": "Adds a sensor with the position of the stop. It is deleted if you turn this off.",
+            "show_buses_on_map": "Adds the position of the next bus of each line, updated every minute. They are deleted if you turn this off."
+          },
+          "description": "Choose the lines you want to follow at {stop}.",
+          "title": "Stop options"
+        },
+        "user": {
+          "description": "How do you want to find the stop?",
+          "menu_options": {
+            "number": "I know the stop number",
+            "map": "Search on the map",
+            "my_location": "Near my location",
+            "zone": "Near a place saved in Home Assistant"
+          },
+          "title": "Bus stop"
+        },
+        "zone": {
+          "data": {
+            "zone": "Place",
+            "radius": "Search radius"
+          },
+          "data_description": {
+            "zone": "Home, work or any other of your zones.",
+            "radius": "Maximum distance to the stop in a straight line."
+          },
+          "title": "Near a saved place"
+        }
+      }
+    }
+  },
+  "entity": {
+    "device_tracker": {
+      "next_bus": {
+        "name": "Bus {line}"
+      }
+    },
+    "event": {
+      "incidents": {
+        "name": "New service alert",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "new_incident": "New alert"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "bikes": {
+        "name": "Bikes"
+      },
+      "free_docks": {
+        "name": "Free docks"
+      },
+      "incidents": {
+        "name": "Service alerts"
+      },
+      "next_bus": {
+        "name": "Line {line}"
+      }
+    }
+  },
+  "exceptions": {
+    "account_not_loaded": {
+      "message": "There is no EMT Madrid account available. Check its status in the integrations page."
+    },
+    "cannot_connect": {
+      "message": "EMT is not answering, try again. {error}"
+    },
+    "invalid_auth": {
+      "message": "Wrong email or password."
+    },
+    "lines_not_found": {
+      "message": "These lines do not serve stop {stop_id}: {lines}."
+    },
+    "several_accounts": {
+      "message": "There are several EMT Madrid accounts. Choose which one to use."
+    },
+    "stop_not_found": {
+      "message": "Stop {stop_id} does not exist."
+    }
+  },
+  "issues": {
+    "deprecated_yaml": {
+      "description": "The EMT Madrid stops of your YAML configuration are now managed from the integrations page, with the same entities and history.\n\nCheck that they are all there, delete the `platform: emt_madrid` blocks from your configuration and restart Home Assistant. Until then, the stops you delete from the integrations page come back at every restart.",
+      "title": "EMT Madrid no longer needs YAML"
+    }
+  },
+  "selector": {
+    "incident_status": {
+      "options": {
+        "active": "Active",
+        "upcoming": "Upcoming",
+        "finished": "Finished",
+        "unknown": "With wrong or missing dates",
+        "all": "All"
+      }
+    }
+  },
+  "services": {
+    "get_arrivals": {
+      "description": "Returns the upcoming buses of any stop, even if it is not configured.",
+      "fields": {
+        "config_entry_id": {
+          "description": "Only needed if you have several accounts.",
+          "name": "Account"
+        },
+        "lines": {
+          "description": "Lines to include. By default, all of them.",
+          "name": "Lines"
+        },
+        "stop_id": {
+          "description": "Number written on the bus stop sign.",
+          "name": "Stop number"
+        }
+      },
+      "name": "Get arrivals"
+    },
+    "get_incidents": {
+      "description": "Returns the service alerts of any line, with their complete text.",
+      "fields": {
+        "config_entry_id": {
+          "description": "Only needed if you have several accounts.",
+          "name": "Account"
+        },
+        "lines": {
+          "description": "Lines to include. By default, all of them.",
+          "name": "Lines"
+        },
+        "status": {
+          "description": "Which alerts to include. By default, the active ones.",
+          "name": "Status"
+        }
+      },
+      "name": "Get service alerts"
+    }
+  }
+}

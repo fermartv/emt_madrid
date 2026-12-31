@@ -1,9 +1,19 @@
 {
   "domain": "emt_madrid",
   "name": "EMT Madrid",
-  "documentation": "https://github.com/fermartv/EMT-Madrid/",
-  "issue_tracker": "https://github.com/fermartv/EMT-Madrid/issues",
-  "codeowners": ["@FerMartV"],
-  "version": "2.1.1",
-  "requirements": ["emt-madrid>=1.1.2"]
+  "categories": [
+    "vehicles_transport.public_transport",
+    "vehicles_transport.bikes_scooters"
+  ],
+  "codeowners": ["@fermartv"],
+  "config_flow": true,
+  "connectivity": ["cloud"],
+  "dependencies": ["http"],
+  "documentation": "https://github.com/fermartv/emt_madrid",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/fermartv/emt_madrid/issues",
+  "loggers": ["emt_madrid"],
+  "requirements": ["emt-madrid>=2.0.0"],
+  "version": "3.0.0"
 }

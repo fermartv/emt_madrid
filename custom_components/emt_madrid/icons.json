@@ -1,0 +1,42 @@
+{
+  "entity": {
+    "device_tracker": {
+      "next_bus": {
+        "default": "mdi:bus"
+      }
+    },
+    "event": {
+      "incidents": {
+        "default": "mdi:alert-plus-outline"
+      }
+    },
+    "sensor": {
+      "bikes": {
+        "default": "mdi:bicycle"
+      },
+      "free_docks": {
+        "default": "mdi:parking"
+      },
+      "incidents": {
+        "default": "mdi:alert-outline"
+      },
+      "location": {
+        "default": "mdi:bus-stop"
+      },
+      "next_bus": {
+        "default": "mdi:bus"
+      },
+      "station_location": {
+        "default": "mdi:bicycle"
+      }
+    }
+  },
+  "services": {
+    "get_arrivals": {
+      "service": "mdi:bus-clock"
+    },
+    "get_incidents": {
+      "service": "mdi:alert-outline"
+    }
+  }
+}
