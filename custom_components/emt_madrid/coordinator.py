@@ -48,9 +48,9 @@ class EMTRuntimeData:
     """
 
     account: EMTAccountClient
-    stops: dict[str, "StopCoordinator"]
-    incidents: "IncidentsCoordinator | None"
-    bikes: "BikesCoordinator | None"
+    stops: dict[str, StopCoordinator]
+    incidents: IncidentsCoordinator | None
+    bikes: BikesCoordinator | None
 
 
 type EMTConfigEntry = ConfigEntry[EMTRuntimeData]

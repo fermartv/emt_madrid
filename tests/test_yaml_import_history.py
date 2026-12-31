@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 import pytest
-from pytest_homeassistant_custom_component.components.recorder.common import (
+from pytest_homeassistant.components.recorder.common import (
     async_wait_recording_done,
 )
 
@@ -16,9 +16,7 @@ from .test_yaml_import import block, start_with_yaml
 
 
 @pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(
-    recorder_mock: Recorder, enable_custom_integrations: None
-) -> None:
+def start_recorder(recorder_mock: Recorder) -> None:
     """Start the recorder before Home Assistant, as its fixture requires."""
 
 

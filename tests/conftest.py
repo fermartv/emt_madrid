@@ -6,11 +6,11 @@ from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.emt_madrid.const import DOMAIN, UPDATE_INTERVAL
 from homeassistant.config_entries import SOURCE_USER, ConfigSubentryData
@@ -18,11 +18,6 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import HomeAssistant, callback
 
 from .fake_emt import EMAIL, PASSWORD, FakeEMT, FakeStop, bus, line
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Let Home Assistant load the integration of this repository."""
 
 
 @pytest.fixture

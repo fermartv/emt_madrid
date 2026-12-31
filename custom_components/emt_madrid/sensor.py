@@ -181,7 +181,7 @@ def _follow_location(
     entry: EMTConfigEntry,
     subentry: ConfigSubentry,
     coordinator: EMTCoordinator[Any],
-    create_sensor: Callable[[], "LocationSensor | None"],
+    create_sensor: Callable[[], LocationSensor | None],
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Show a stop or a station on the map as soon as its position is known."""
@@ -199,7 +199,7 @@ def _follow_location(
     entry.async_on_unload(coordinator.async_add_listener(add_location))
 
 
-def _stop_location(coordinator: StopCoordinator) -> "LocationSensor | None":
+def _stop_location(coordinator: StopCoordinator) -> LocationSensor | None:
     """Return the sensor that places a stop on the map, if its position is known."""
     stop = coordinator.data
     if stop is None or not stop.stop_coordinates:
@@ -216,7 +216,7 @@ def _stop_location(coordinator: StopCoordinator) -> "LocationSensor | None":
 
 def _station_location(
     coordinator: BikesCoordinator, subentry: ConfigSubentry
-) -> "LocationSensor | None":
+) -> LocationSensor | None:
     """Return the sensor that places a station on the map, if its position is known."""
     station_id = subentry.data[CONF_STATION_ID]
     station = (coordinator.data or {}).get(station_id)

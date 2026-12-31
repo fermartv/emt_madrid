@@ -12,7 +12,7 @@ Thanks to [EMT Madrid MobilityLabs](https://mobilitylabs.emtmadrid.es/) for prov
 
 To use the EMT Mobilitylabs API you need to register in their [website](https://mobilitylabs.emtmadrid.es/). You have to provide a valid email account and a password that will be used to configure the integration. Once you are registered you will receive a confirmation email to activate your account. It will not work until you have completed all the steps.
 
-It requires Home Assistant 2026.2 or later.
+It requires Home Assistant 2026.3 or later.
 
 ## Installation
 
@@ -372,7 +372,7 @@ The project uses [uv](https://docs.astral.sh/uv/). To run the tests with a local
 uv run --with-editable ../EMTMadrid python -m pytest
 ```
 
-Python 3.13 tests against Home Assistant 2026.2, and Python 3.14 against a more recent one. Choose it with `--python 3.14`.
+The tests need Python 3.14.2 or later. They run against the Home Assistant version of `pytest-homeassistant` in `pyproject.toml`: change it to test against another one.
 
 ## Roadmap
 

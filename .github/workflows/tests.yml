@@ -22,15 +22,7 @@ jobs:
         run: uv run ruff format --check
 
   tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        # Python 3.13 installs Home Assistant 2026.2, the oldest version supported
-        # by the integration, and Python 3.14 installs a recent one.
-        python: ["3.13", "3.14"]
     runs-on: ubuntu-latest
-    env:
-      UV_PYTHON: ${{ matrix.python }}
     steps:
       - uses: actions/checkout@v7
       - name: Install uv

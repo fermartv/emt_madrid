@@ -21,3 +21,4 @@
 /.ruff_cache
 /.coverage
 /uv.lock
+/tests/testing_config
