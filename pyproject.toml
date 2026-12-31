@@ -1,6 +1,6 @@
 [project]
 name = "emt-madrid-home-assistant"
-version = "3.0.0"
+version = "3.0.0b1"
 description = "EMT Madrid integration for Home Assistant"
 requires-python = ">=3.14.2"
 
