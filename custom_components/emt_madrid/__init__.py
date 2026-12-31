@@ -51,6 +51,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: EMTConfigEntry) -> bool:
     """Set up an account and its stops."""
+    configured_at = entry.modified_at
     account = EMTAccountClient(
         entry.data[CONF_EMAIL],
         entry.data[CONF_PASSWORD],
@@ -95,11 +96,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: EMTConfigEntry) -> bool:
         )
     )
 
+    # A stop can be deleted while EMT answers.
+    stops = {key: stop for key, stop in stops.items() if key in entry.subentries}
     entry.runtime_data = EMTRuntimeData(account, stops, incidents, bikes)
-    _name_imported_stops(hass, entry)
     _remove_unwanted_entities(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    # Naming the stops also modifies the account, but it does not need a reload.
+    changed_during_setup = entry.modified_at != configured_at
+    _name_imported_stops(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    if changed_during_setup:
+        hass.config_entries.async_schedule_reload(entry.entry_id)
     return True
 
 
@@ -122,7 +130,9 @@ async def _async_reload(hass: HomeAssistant, entry: EMTConfigEntry) -> None:
 def _name_imported_stops(hass: HomeAssistant, entry: EMTConfigEntry) -> None:
     """Name the stops imported from YAML, whose name was not known until now."""
     for subentry_id, coordinator in entry.runtime_data.stops.items():
-        subentry = entry.subentries[subentry_id]
+        subentry = entry.subentries.get(subentry_id)
+        if subentry is None:
+            continue
         if coordinator.last_update_success and subentry.title == placeholder_title(
             coordinator.stop_id
         ):

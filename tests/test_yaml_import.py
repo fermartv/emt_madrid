@@ -229,6 +229,7 @@ async def test_stop_imported_while_the_account_starts(
     await start
     await hass.async_block_till_done()
     assert hass.states.get("sensor.bus_n5_alcala").state == "1"
+    assert emt.requests["mobilitylabs/user/login"] == 2
 
 
 async def test_wrong_password_does_not_log_the_email(

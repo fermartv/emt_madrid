@@ -284,7 +284,11 @@ class EMTConfigFlow(ConfigFlow, domain=DOMAIN):
                     unique_id=stop["unique_id"],
                 ),
             )
-        if stops and entry.state is not ConfigEntryState.LOADED:
+        # In these states the account already reloads itself when it changes.
+        if stops and entry.state not in (
+            ConfigEntryState.LOADED,
+            ConfigEntryState.SETUP_IN_PROGRESS,
+        ):
             self.hass.config_entries.async_schedule_reload(entry.entry_id)
         return self.async_abort(reason="already_configured")
 
