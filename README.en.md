@@ -296,6 +296,12 @@ uv run --with-editable ../EMTMadrid python -m pytest
 
 The tests need Python 3.14.2 or later. They run against the Home Assistant version of `pytest-homeassistant` in `pyproject.toml`: change it to test against another one.
 
+The minimum version supported is older than that package, so it is tested with its predecessor and Python 3.14, the newest that it supports:
+
+```bash
+uv run --isolated --no-dev --python 3.14 --with pytest-homeassistant-custom-component==0.13.317 --with-editable ../EMTMadrid python -m pytest -p tests.minimum_version
+```
+
 ---
 
 Thanks to [EMT Madrid MobilityLabs](https://mobilitylabs.emtmadrid.es/) for providing the data and [documentation](https://apidocs.emtmadrid.es/).
