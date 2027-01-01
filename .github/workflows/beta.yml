@@ -1,0 +1,33 @@
+name: Home Assistant beta
+
+# Not run in pull requests: a broken beta is a warning, not a reason to block them.
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Find the newest Home Assistant, including betas
+        # uv prefers the stable versions even when it can use betas.
+        run: |
+          VERSION=$(curl -sSf https://pypi.org/pypi/pytest-homeassistant/json | jq -r '
+            [.releases | keys[]
+              | capture("^(?<year>[0-9]+)[.](?<month>[0-9]+)[.](?<patch>[0-9]+)(b(?<beta>[0-9]+))?$") + {version: .}]
+            | max_by([.year, .month, .patch, .beta // "9999"] | map(tonumber)) | .version')
+          echo "Testing Home Assistant $VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Test
+        run: |
+          LIBRARY=$(jq -r '.requirements[0]' custom_components/emt_madrid/manifest.json)
+          uv run --isolated --no-dev --with "$LIBRARY" \
+            --with "pytest-homeassistant==$VERSION" --with "homeassistant==$VERSION" \
+            python -m pytest
