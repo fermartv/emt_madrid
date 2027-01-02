@@ -21,3 +21,4 @@
 /.ruff_cache
 /.coverage
 /tests/testing_config
+.env
