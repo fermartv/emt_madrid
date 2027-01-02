@@ -1,0 +1,31 @@
+# Rules to find credentials, used by scripts/hooks/pre-push and the CI.
+
+[extend]
+useDefault = true
+
+# The default rules do not find passwords.
+[[rules]]
+id = "quoted-password"
+description = "Password in quotes"
+regex = '''(?i)(?:password|pass_?key)["']?\s*(?::\s*[\w\[\]| ]+\s*)?[:=]\s*["']([^"'\s]{6,})["']'''
+secretGroup = 1
+keywords = ["password", "passkey", "pass_key"]
+
+[[rules]]
+id = "unquoted-password"
+description = "Password without quotes in a settings file"
+regex = '''(?im)^[ \t]*(?:[-#][ \t]*)?(?:export[ \t]+)?[\w-]*(?:password|pass_?key)[ \t]*[:=][ \t]*([^\s"'!$<{\[(][^\s]{5,})[ \t]*(?:#.*)?$'''
+path = '''(?i)(?:\.env[^/]*|\.(?:ya?ml|toml|ini|cfg|conf|txt|sh|bru))$'''
+secretGroup = 1
+keywords = ["password", "passkey", "pass_key"]
+
+[[allowlists]]
+description = "Values that are not credentials: placeholders, test data and the sample token of the EMT documentation"
+regexTarget = "secret"
+regexes = [
+  '''(?i)^(?:(?:your|test|secret|invalid|wrong|new)[-_]?)?pass(?:word)?(?:-from-EMT|[-_]mobilitylabs|[0-9]{1,3})?$''',
+  '''^Contraseña$''',
+  '''^LOGIN_[A-Z_]+\.json$''',
+  '''^3bd5855a-ed3d-41d5-8b4b-182726f86031$''',
+  '''^12345678-abcd-1234-abcd-1234567890ab$''',
+]

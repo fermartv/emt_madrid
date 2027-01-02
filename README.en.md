@@ -302,6 +302,20 @@ The minimum version supported is older than that package, so it is tested with i
 uv run --isolated --no-dev --python 3.14 --with pytest-homeassistant-custom-component==0.13.317 --with-editable ../EMTMadrid python -m pytest -p tests.minimum_version
 ```
 
+Before each push, a git hook looks for credentials in the new commits with [gitleaks](https://github.com/gitleaks/gitleaks#installing), which has to be installed, and cancels the push if it finds any. It also looks for the exact values of your `.env` files. The rules and the false positives are in `.gitleaks.toml`.
+
+To enable the hook in your copy of the repository:
+
+```bash
+git config core.hooksPath scripts/hooks
+```
+
+To look for the values of a `.env` file that is in another folder too:
+
+```bash
+git config --add secrets.envFile ../EMTMadrid/example/.env
+```
+
 ---
 
 Thanks to [EMT Madrid MobilityLabs](https://mobilitylabs.emtmadrid.es/) for providing the data and [documentation](https://apidocs.emtmadrid.es/).
