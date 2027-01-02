@@ -1,0 +1,15 @@
+#!/bin/bash
+# https://git-scm.com/docs/githooks#_pre_push
+set -euo pipefail
+
+remote=$1
+
+while read -r _ local_oid _ _; do
+  # Deleting a branch does not upload anything.
+  [[ $local_oid =~ ^0+$ ]] && continue
+  if ! scripts/find-secrets.sh "$local_oid" --not "--remotes=$remote" < /dev/null; then
+    echo "Push cancelled: remove the credentials from the commits, not only from the files." >&2
+    echo "If it is a false positive, add it to .gitleaks.toml." >&2
+    exit 1
+  fi
+done
