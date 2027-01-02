@@ -2,9 +2,12 @@ name: Tests
 
 on:
   push:
+    branches:
+      - master
   pull_request:
   schedule:
     - cron: "0 5 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,9 +20,9 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Lint
-        run: uv run ruff check
+        run: uv run --locked ruff check
       - name: Format
-        run: uv run ruff format --check
+        run: uv run --locked ruff format --check
 
   tests:
     runs-on: ubuntu-latest
@@ -30,4 +33,31 @@ jobs:
       - name: Test with the library required by the manifest
         run: |
           LIBRARY=$(jq -r '.requirements[0]' custom_components/emt_madrid/manifest.json)
-          uv run --with "$LIBRARY" python -m pytest
+          uv run --locked --with "$LIBRARY" python -m pytest
+
+  minimum:
+    name: tests (minimum versions)
+    runs-on: ubuntu-latest
+    env:
+      # Home Assistant 2026.3.1, the first 2026.3 with a test package.
+      TEST_PACKAGE: pytest-homeassistant-custom-component==0.13.317
+      # Its dependencies do not support newer versions of Python.
+      UV_PYTHON: "3.14"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Check that it is the minimum version of hacs.json
+        run: |
+          MINIMUM=$(jq -r '.homeassistant' hacs.json | cut -d. -f1,2)
+          TESTED=$(uv run --isolated --no-dev --with "$TEST_PACKAGE" python -c \
+            "from homeassistant.const import MAJOR_VERSION, MINOR_VERSION; print(f'{MAJOR_VERSION}.{MINOR_VERSION}')")
+          if [ "$MINIMUM" != "$TESTED" ]; then
+            echo "::error::hacs.json requires $MINIMUM but the tests use $TESTED"
+            exit 1
+          fi
+      - name: Test with the oldest library allowed by the manifest
+        run: |
+          LIBRARY=$(jq -r '.requirements[0] | sub(">="; "==")' custom_components/emt_madrid/manifest.json)
+          uv run --isolated --no-dev --with "$TEST_PACKAGE" --with "$LIBRARY" \
+            python -m pytest -p tests.minimum_version
