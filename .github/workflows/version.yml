@@ -1,0 +1,22 @@
+name: Version
+
+# In every tag, so that a wrong format such as v3.0.0 is also detected.
+on:
+  push:
+    tags:
+      - "**"
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check that the tag matches the version of the integration
+        env:
+          TAG: ${{ github.ref_name }}
+        run: scripts/check-version.sh "$TAG"
