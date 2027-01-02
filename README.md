@@ -1,8 +1,14 @@
-_Please :star: this repo if you find it useful_
+# EMT Madrid integration for Home Assistant
 
-# EMT Madrid bus integration for Home Assistant
+Follow the buses and the public bikes of Madrid from Home Assistant:
 
-This is a custom integration for Home Assistant that allows you to have the waiting time at any Madrid-EMT bus stop. There is a sensor for each line you choose, with the arrival time of its next 2 buses. It also has the service alerts of your stops and the BiciMAD stations.
+- **Bus arrivals**: minutes until the next two buses of each line at your stops.
+- **Service alerts**: detours, moved stops and other alerts of your lines, with an event for each new one to use in your automations.
+- **BiciMAD**: available bikes and free docks at your stations.
+- **Map**: your stops, your stations and the next buses on their way.
+- **Actions**: arrivals of any stop and alerts of any line, for your scripts and automations.
+
+Everything is configured from the UI, and you can find your stops by their number, on a map or near you.
 
 Thanks to [EMT Madrid MobilityLabs](https://mobilitylabs.emtmadrid.es/) for providing the data and [documentation](https://apidocs.emtmadrid.es/).
 
@@ -18,17 +24,16 @@ It requires Home Assistant 2026.3 or later.
 
 ### Marketplace installation
 
-The Marketplace is included in Home Assistant 2026.11 and later. In earlier versions, follow the [manual installation](#manual-installation).
-
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fermartv&repository=emt_madrid&category=integration)
-
-If you prefer to do it by hand:
+The Marketplace is included in Home Assistant 2026.11 and later. In earlier versions, search for "EMT Madrid" in [HACS](https://hacs.xyz/) if you have it, or follow the [manual installation](#manual-installation).
 
 1. Go to **Settings > Marketplace**. Only administrators can see it.
-2. Select **Add from link** in the upper-right corner.
-3. Enter `https://github.com/fermartv/emt_madrid` in **GitHub link** and select **Add**. If it asks you to connect your GitHub account, follow the steps on the screen.
-4. Open the page of the repository and select **Install**. Check the version and select **Install** again.
-5. If Home Assistant asks you to restart, do it.
+2. Search for "EMT Madrid" and open its page.
+3. Select **Install**. Check the version and select **Install** again. If it asks you to connect your GitHub account, follow the steps on the screen.
+4. If Home Assistant asks you to restart, do it.
+
+You can also open its page directly with this button:
+
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fermartv&repository=emt_madrid&category=integration)
 
 ### Manual installation
 
@@ -382,13 +387,6 @@ uv run --with-editable ../EMTMadrid python -m pytest
 
 The tests need Python 3.14.2 or later. They run against the Home Assistant version of `pytest-homeassistant` in `pyproject.toml`: change it to test against another one.
 
-## Roadmap
+---
 
-- [x] Move to fully async component.
-- [x] Add unique_id to allow modifying sensor names.
-- [x] UI configuration.
-- [x] Action to get the arrivals of any stop.
-- [x] Service alerts of the lines you follow, with an event for each new one.
-- [x] Show the stops and the BiciMAD stations on the map.
-- [x] Show the next buses on the map.
-- [x] BiciMAD stations.
+If you find this integration useful, please give it a ⭐ on [GitHub](https://github.com/fermartv/emt_madrid).
