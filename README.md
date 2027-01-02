@@ -1,227 +1,203 @@
-# EMT Madrid integration for Home Assistant
+# Integración de EMT Madrid para Home Assistant
 
-Follow the buses and the public bikes of Madrid from Home Assistant:
+**Español** | [English](https://github.com/fermartv/emt_madrid/blob/master/README.en.md)
 
-- **Bus arrivals**: minutes until the next two buses of each line at your stops.
-- **Service alerts**: detours, moved stops and other alerts of your lines, with an event for each new one to use in your automations.
-- **BiciMAD**: available bikes and free docks at your stations.
-- **Map**: your stops, your stations and the next buses on their way.
-- **Actions**: arrivals of any stop and alerts of any line, for your scripts and automations.
+Esta integración añade los autobuses de la EMT de Madrid y BiciMAD a Home Assistant. Consulta en tu dashboard cuándo llega tu próximo autobús o úsalo en tus automatizaciones.
 
-Everything is configured from the UI, and you can find your stops by their number, on a map or near you.
+- **Llegadas de autobuses**: minutos que faltan para los dos próximos autobuses de cada línea en tus paradas.
+- **Incidencias**: desvíos, paradas trasladadas y otros avisos de tus líneas, con un evento por cada incidencia nueva para usarlo en tus automatizaciones.
+- **BiciMAD**: bicis disponibles y huecos libres en tus estaciones.
+- **Mapa en directo**: tus paradas, tus estaciones y los próximos autobuses en camino.
+- **Automatizaciones**: por ejemplo, anuncia por un altavoz que tu autobús llega en 5 minutos. También hay acciones para consultar las llegadas de cualquier parada y las incidencias de cualquier línea.
 
-Thanks to [EMT Madrid MobilityLabs](https://mobilitylabs.emtmadrid.es/) for providing the data and [documentation](https://apidocs.emtmadrid.es/).
+Solo necesitas una cuenta gratuita de la EMT, y todo se configura desde la interfaz.
 
-![Bus stop with the sensors of its lines and its service alerts](example.png)
+![Parada de autobús con los sensores de sus líneas y sus incidencias](example.png)
 
-## Prerequisites
+## Requisitos
 
-To use the EMT Mobilitylabs API you need to register in their [website](https://mobilitylabs.emtmadrid.es/). You have to provide a valid email account and a password that will be used to configure the integration, and a valid phone number. You will receive a confirmation email to activate your account and an SMS with a verification code. It will not work until you have completed all the steps.
+- Home Assistant 2026.3 o posterior.
+- Una cuenta de EMT MobilityLabs:
+  1. Regístrate en su [web](https://mobilitylabs.emtmadrid.es/) con un email válido, una contraseña y un número de teléfono válido. Usarás el email y la contraseña para configurar la integración.
+  2. Activa la cuenta con el correo de confirmación y el código de verificación que recibirás por SMS. No funcionará hasta que completes todos los pasos.
 
-It requires Home Assistant 2026.3 or later.
+## Instalación
 
-## Installation
+El Marketplace está incluido en Home Assistant 2026.11 y posteriores. En versiones anteriores, busca «EMT Madrid» en [HACS](https://hacs.xyz/) si lo tienes, o sigue la [instalación manual](#instalación-manual).
 
-### Marketplace installation
+1. Ve a **Ajustes > Marketplace**. Solo lo ven los administradores.
+2. Busca «EMT Madrid» y abre su página.
+3. Pulsa **Instalar**. Comprueba la versión y pulsa **Instalar** de nuevo. Si te pide conectar tu cuenta de GitHub, sigue los pasos de la pantalla.
+4. Si Home Assistant te pide reiniciar, hazlo.
 
-The Marketplace is included in Home Assistant 2026.11 and later. In earlier versions, search for "EMT Madrid" in [HACS](https://hacs.xyz/) if you have it, or follow the [manual installation](#manual-installation).
+También puedes abrir su página directamente con este botón:
 
-1. Go to **Settings > Marketplace**. Only administrators can see it.
-2. Search for "EMT Madrid" and open its page.
-3. Select **Install**. Check the version and select **Install** again. If it asks you to connect your GitHub account, follow the steps on the screen.
-4. If Home Assistant asks you to restart, do it.
+[![Abre tu Home Assistant y muestra este repositorio en el Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fermartv&repository=emt_madrid&category=integration)
 
-You can also open its page directly with this button:
+Si ya usas la versión 2, lee antes [cómo actualizar](#actualizar-desde-la-versión-2-yaml).
 
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fermartv&repository=emt_madrid&category=integration)
+## Configuración
 
-### Manual installation
+Todo se configura desde la interfaz de Home Assistant:
 
-1. Using the tool of choice open the directory for your HA configuration (where you find `configuration.yaml`).
-2. If you do not have a `custom_components` directory there, you need to create it.
-3. In the `custom_components` directory create a new directory called `emt_madrid`.
-4. Download _all_ the files from the `custom_components/emt_madrid/` directory in this repository.
-5. Place the files you downloaded in the new directory you created.
-6. Restart Home Assistant
+[![Abre tu Home Assistant y empieza a configurar una integración nueva.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=emt_madrid)
 
-## Configuration
+1. Ve a **Ajustes > Dispositivos y servicios > Añadir integración**, busca «EMT Madrid» e introduce tu email y tu contraseña de MobilityLabs.
+2. En la página de la integración, pulsa **Añadir parada** y elige cómo buscarla: por su número, en un mapa o cerca de ti. Después, elige las líneas que quieres seguir. Si no marcas ninguna, tendrás un sensor por cada línea de la parada.
 
-Everything is configured from the Home Assistant UI:
+![Cómo añadir una parada de autobús por su número](example_add_stop.gif)
 
-[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=emt_madrid)
+Para una estación de BiciMAD, pulsa **Añadir estación de BiciMAD** y búscala de la misma forma.
 
-1. Go to **Settings > Devices & services > Add integration**, search for "EMT Madrid" and enter your MobilityLabs email and password.
-2. In the page of the integration, press **Add stop** and choose how to [find the stop](#finding-a-stop-or-a-station). Then choose the lines you want to follow. If you do not select any, you will have a sensor for every line of the stop.
+Repite estos pasos con cada parada o estación. Activa **Mostrar en el mapa** si quieres ver la parada o la estación en el [mapa](#mapa), y **Mostrar sus autobuses en el mapa** para ver los autobuses que se acercan a una parada.
 
-![How to add a bus stop by its number](example_add_stop.gif)
+### Límite diario de consultas
 
-For a BiciMAD station, press **Add BiciMAD station** and [find it](#finding-a-stop-or-a-station) in the same way.
+MobilityLabs limita las consultas diarias de cada cuenta (20.000 cuando se escribió esto). Cada parada hace 1.440 al día, así que el límite está en unas 13 paradas. Las estaciones de BiciMAD hacen 720 entre todas, y las incidencias, 48. Cuando se alcanza, los sensores dejan de estar disponibles y la integración vuelve a intentarlo cada 15 minutos.
 
-Repeat these steps for each stop or station. Turn on **Show on the map** if you want to see the stop or the station on the [map](#map), and **Show its buses on the map** to see the buses that are coming to a stop.
+## Actualizar desde la versión 2 (YAML)
 
-You can change the lines and the map options later with **Configure stop** in the menu of the stop, or **Configure station** in the one of the station. If you change your MobilityLabs password, Home Assistant will ask you for the new one.
+La versión 3 importa los bloques `platform: emt_madrid` de tu `configuration.yaml` la primera vez que arranca. Tus sensores conservan su ID, historial, nombre e icono.
 
-Every account is called "EMT Madrid", because Home Assistant writes that name in its log and your email should not be there. If you add several accounts, use **Rename** in the menu of each one to tell them apart.
+Si vienes de la 2.0.x y sigues la misma línea en dos paradas con el mismo nombre, uno de los ID de entidad termina en `_2`. Comprueba que cada uno sigue siendo la parada que esperas, porque la 2.0.x no guardaba cuál era cuál.
 
-### Finding a stop or a station
+1. Haz una copia de seguridad.
+2. Actualiza la integración y reinicia Home Assistant.
+3. Comprueba en **Ajustes > Dispositivos y servicios** que están todas tus paradas.
+4. Borra los bloques `platform: emt_madrid` de tu YAML y reinicia. Hasta que lo hagas, las paradas que elimines desde la interfaz volverán a aparecer en cada reinicio.
 
-| Option | Use it when |
-|---|---|
-| **I know the stop number** | You have the number written on the bus stop sign. |
-| **I know the number or the name** | You want to search the list of BiciMAD stations. |
-| **Search on the map** | You want to move a marker to any point. |
-| **Near my location** | You are close to the stop or the station. |
-| **Near a place saved in Home Assistant** | You want what is around your home, your work or any other zone. |
+Si quieres volver a la versión 2 necesitarás los bloques YAML, así que guarda una copia durante un tiempo.
 
-The last three show the stops or the stations within the radius you choose, between 100 and 1,000 metres (300 by default), the closest first. The stops come with their lines, destinations and address, and the stations with their address. The ones you have already added are not in the list.
+## Sensores
 
-**Near my location** uses the last location that Home Assistant has for you, not the one of the browser. Your user must be linked to a person in **Settings > People**, with a device that reports its location, such as a phone with the Home Assistant app.
+### Líneas de autobús
 
-### Updating from version 2 (YAML)
+Cada parada es un dispositivo, con un sensor por cada línea. Los datos se actualizan cada minuto, con una sola consulta para todas las líneas de una parada.
 
-Version 3 imports the `platform: emt_madrid` blocks of your `configuration.yaml` the first time it starts. Your sensors keep their entity ID, history, name and icon.
+#### Estado
 
-If you come from 2.0.x and follow the same line at two stops with the same name, one of the entity IDs ends in `_2`. Check that each one is still the stop you expect, because 2.0.x did not save which was which.
+| Atributo | Tipo | Descripción |
+|----------|------|-------------|
+| state | int | Minutos que faltan para el próximo autobús. Es «desconocido» (`unknown`) cuando no vienen más autobuses, 45 cuando faltan más de 45 minutos y «no disponible» (`unavailable`) cuando la EMT no responde. |
 
-1. Make a backup.
-2. Update the integration and restart Home Assistant.
-3. Check in **Settings > Devices & services** that all your stops are there.
-4. Delete the `platform: emt_madrid` blocks from your YAML and restart. Until you do it, the stops you delete from the UI will come back at every restart.
+#### Atributos
 
-If you want to go back to version 2 you will need the YAML blocks, so keep a copy for a while.
+<img src="example_attributes.png" alt="Atributos del sensor de una línea" width="400">
 
-## Sensors
+| Atributo | Tipo | Descripción |
+|----------|------|-------------|
+| next_bus | int | Minutos que faltan para el segundo autobús. Vacío cuando no vienen más autobuses y 45 cuando faltan más de 45 minutos. |
+| stop_id | int | Número de la parada. |
+| stop_name | string | Nombre de la parada según la EMT. |
+| stop_address | string | Dirección de la parada según la EMT. |
+| line | string | Línea de autobús. |
+| destination | string | Última parada de la línea. |
+| origin | string | Primera parada de la línea. |
+| start_time | string | Hora a la que sale el primer autobús de la primera parada. |
+| end_time | string | Hora a la que sale el último autobús de la primera parada. |
+| max_frequency | int | Máximo de minutos entre autobuses. |
+| min_frequency | int | Mínimo de minutos entre autobuses. |
+| bus_latitude | float | Latitud del próximo autobús. |
+| bus_longitude | float | Longitud del próximo autobús. |
+| bus_id | int | ID del próximo autobús. |
+| bus_distance | int | Distancia (en metros) del próximo autobús a la parada. |
+| bus_estimate_seconds | int | Segundos estimados que faltan para el próximo autobús. Vacío cuando faltan más de 45 minutos. |
 
-### Bus lines
+Algunos días la EMT no publica el horario de una parada. En ese caso, `start_time`, `end_time`, `max_frequency` y `min_frequency` están vacíos.
 
-Each stop is a device, with a sensor for each line. The data is updated every minute, with a single request for all the lines of a stop.
+#### Sensor del segundo autobús
 
-#### State
+Si quieres un sensor específico para el segundo autobús, crea un [sensor de plantilla](https://www.home-assistant.io/integrations/template/) en **Ajustes > Dispositivos y servicios > Ayudantes**, o en tu `configuration.yaml`. Cambia el ID de entidad por el tuyo:
 
-| Attribute | Type | Description |
-|-----------|------|-------------|
-| state | int | Arrival time in minutes for the next bus. Shows "unknown" when there are no more buses coming, 45 when the arrival time is over 45 minutes, and "unavailable" when EMT does not answer. |
+```yaml
+template:
+  - sensor:
+      - name: "Segundo autobús 27"
+        unit_of_measurement: "min"
+        device_class: duration
+        state: "{{ state_attr('sensor.cibeles_casa_de_america_linea_27', 'next_bus') }}"
+        availability: "{{ state_attr('sensor.cibeles_casa_de_america_linea_27', 'next_bus') is not none }}"
+```
 
-#### Attributes
+### Incidencias
 
-<img src="example_attributes.png" alt="Attributes of the sensor of a line" width="400">
+Cada parada tiene un sensor con el número de incidencias activas (desvíos, paradas trasladadas...) que afectan a las líneas que sigues. Se actualiza cada 30 minutos. No incluye las incidencias que aún no han empezado.
 
-| Attribute | Type | Description |
-|-----------|------|-------------|
-| next_bus | int | Arrival time in minutes for the second bus. Empty when there are no more buses coming and 45 when the arrival time is over 45 minutes. |
-| stop_id | int | Bus stop number. |
-| stop_name | string | Bus stop name from EMT. |
-| stop_address | string | Bus stop address from EMT. |
-| line | string | Bus line. |
-| destination | string | Bus line last stop. |
-| origin | string | Bus line first stop. |
-| start_time | string | Time at which the first bus leaves the first stop. |
-| end_time | string | Time at which the last bus leaves the first stop. |
-| max_frequency | int | Maximum minutes between buses. |
-| min_frequency | int | Minimum minutes between buses. |
-| bus_latitude | float | Latitude of the next bus. |
-| bus_longitude | float | Longitude of the next bus. |
-| bus_id | int | ID of the next bus. |
-| bus_distance | int | Distance (in metres) from the next bus to the stop. |
-| bus_estimate_seconds | int | Estimated arrival time in seconds for the next bus. Empty when the arrival time is over 45 minutes. |
+El atributo `incidents` es una lista con el `incident_id`, `title`, `lines`, `cause`, `effect`, `start`, `end` y `url` de cada incidencia. No se guarda en el historial. El texto completo de las incidencias se consulta con la acción [`emt_madrid.get_incidents`](#consultar-las-incidencias).
 
-Some days EMT does not publish the schedule of a stop. In that case `start_time`, `end_time`, `max_frequency` and `min_frequency` are empty.
+La EMT publica las incidencias por línea, no por parada, así que una incidencia puede referirse a otra parte del recorrido.
 
-### Service alerts
-
-Each stop has a sensor with the number of active alerts (detours, moved stops...) that affect the lines you follow. It is updated every 30 minutes. The alerts that have not started yet are not included.
-
-The attribute `incidents` is a list with the `incident_id`, `title`, `lines`, `cause`, `effect`, `start`, `end` and `url` of each alert. It is not saved in the history. The complete text of the alerts is available with the action [`emt_madrid.get_incidents`](#action-get-the-service-alerts).
-
-EMT publishes the alerts by line, not by stop, so an alert can be about another part of the route.
-
-This card shows the alerts of a stop. Replace the entity ID with yours:
+Esta tarjeta muestra las incidencias de una parada. Cambia el ID de entidad por el tuyo:
 
 ```yaml
 type: markdown
 content: |
-  {% for incident in state_attr('sensor.cibeles_casa_de_america_service_alerts', 'incidents') or [] %}
+  {% for incident in state_attr('sensor.cibeles_casa_de_america_incidencias', 'incidents') or [] %}
   - **{{ incident.lines | join(', ') }}**: [{{ incident.title }}]({{ incident.url }})
   {% else %}
-  There are no alerts.
+  No hay incidencias.
   {% endfor %}
 ```
 
-#### New alerts
+#### Incidencias nuevas
 
-Each stop also has an `event` entity that announces each new alert once, with the same details as attributes: `incident_id`, `title`, `lines`, `cause`, `effect`, `start`, `end` and `url`. Its state is the time of the last one.
+Cada parada tiene también una entidad `event` que anuncia una sola vez cada incidencia nueva, con los mismos datos como atributos: `incident_id`, `title`, `lines`, `cause`, `effect`, `start`, `end` y `url`. Su estado es la hora de la última.
 
-- The alerts that are already active when you add your first stop are not announced, and neither are the old alerts of the stops or lines you add later.
-- The alerts published while Home Assistant was stopped are announced when it starts.
-- An alert planned for another day is announced when it starts.
+- No se anuncian las incidencias que ya están activas cuando añades tu primera parada, ni las antiguas de las paradas o líneas que añadas después.
+- Las incidencias publicadas mientras Home Assistant estaba parado se anuncian cuando arranca.
+- Una incidencia prevista para otro día se anuncia cuando empieza.
 
-This automation notifies you of each new alert. Replace the entity ID with yours, and keep `mode: queued` because several alerts can arrive at the same time:
+Esta automatización te avisa de cada incidencia nueva. Cambia el ID de entidad por el tuyo y mantén `mode: queued`, porque pueden llegar varias incidencias a la vez:
 
 ```yaml
 automation:
-  - alias: "New alert at my stop"
+  - alias: "Incidencia nueva en mi parada"
     mode: queued
     triggers:
       - trigger: state
-        entity_id: event.cibeles_casa_de_america_new_service_alert
+        entity_id: event.cibeles_casa_de_america_incidencia_nueva
         not_from: "unavailable"
         not_to: ["unavailable", "unknown"]
     actions:
       - action: notify.notify
         data:
-          title: "EMT: lines {{ trigger.to_state.attributes.lines | join(', ') }}"
+          title: "EMT: líneas {{ trigger.to_state.attributes.lines | join(', ') }}"
           message: "{{ trigger.to_state.attributes.title }} {{ trigger.to_state.attributes.url or '' }}"
 ```
 
-### Map
-
-The stops and the BiciMAD stations with **Show on the map** turned on have one more sensor, with their name. Its state is the address, and its attributes `latitude` and `longitude` place it on the **Map** panel and on the [map cards](https://www.home-assistant.io/dashboards/map/) you add it to.
-
-The option is off by default, also for the stops and stations you already had. If EMT does not publish the position, the sensor is not created.
-
-![Bus stop and the next buses of its lines on the map](example_map.png)
-
-The stops with **Show its buses on the map** turned on have a `device_tracker` for each line you follow, with the position of its next bus. Its marker is the number of the line. It is also off by default, and it does not make additional requests. It has the attributes `line`, `destination` and `bus_id`.
-
-The tracker follows the next bus of the line, not a specific vehicle: when a bus passes by the stop, the marker jumps to the following one. It is not on the map when there are no more buses coming, when EMT does not know the position of the next one or when EMT does not answer.
-
 ### BiciMAD
 
-Each station is a device with two sensors: available bikes and free docks. They are updated every 2 minutes and become unavailable when the station is out of service, so 0 bikes always means an empty station.
+Cada estación es un dispositivo con dos sensores: bicis disponibles y huecos libres. Se actualizan cada 2 minutos y dejan de estar disponibles cuando la estación está fuera de servicio, así que 0 bicis siempre significa que la estación está vacía.
 
-![BiciMAD station with its available bikes and free docks](example_bicimad.png)
+![Estación de BiciMAD con sus bicis disponibles y sus huecos libres](example_bicimad.png)
 
-### Daily limit of requests
+## Mapa
 
-MobilityLabs limits the daily requests of each account (20,000 at the time of writing). Each stop makes 1,440 a day, so the limit is around 13 stops. The BiciMAD stations make 720 between all of them, and the alerts 48. When it is reached, the sensors become unavailable and the integration tries again every 15 minutes.
+Las paradas y las estaciones de BiciMAD con **Mostrar en el mapa** activado tienen un sensor más, con su nombre. Su estado es la dirección, y sus atributos `latitude` y `longitude` lo sitúan en el panel **Mapa** y en las [tarjetas de mapa](https://www.home-assistant.io/dashboards/map/) a las que lo añadas.
 
-### Second bus sensor
+La opción está desactivada por defecto, también en las paradas y estaciones que ya tenías. Si la EMT no publica la posición, el sensor no se crea.
 
-If you want a specific sensor for the second bus, create a [template sensor](https://www.home-assistant.io/integrations/template/) in **Settings > Devices & services > Helpers**, or in your `configuration.yaml`. Replace the entity ID with yours:
+![Parada de autobús y los próximos autobuses de sus líneas en el mapa](example_map.png)
 
-```yaml
-template:
-  - sensor:
-      - name: "Second bus 27"
-        unit_of_measurement: "min"
-        device_class: duration
-        state: "{{ state_attr('sensor.cibeles_casa_de_america_line_27', 'next_bus') }}"
-        availability: "{{ state_attr('sensor.cibeles_casa_de_america_line_27', 'next_bus') is not none }}"
-```
+Las paradas con **Mostrar sus autobuses en el mapa** activado tienen un `device_tracker` por cada línea que sigues, con la posición de su próximo autobús. Su marcador es el número de la línea. También está desactivado por defecto y no hace consultas adicionales. Tiene los atributos `line`, `destination` y `bus_id`.
 
-## Action: get the arrivals of any stop
+El marcador sigue al próximo autobús de la línea, no a un vehículo concreto: cuando un autobús pasa por la parada, el marcador salta al siguiente. No aparece en el mapa cuando no vienen más autobuses, cuando la EMT no conoce la posición del próximo o cuando la EMT no responde.
 
-The action `emt_madrid.get_arrivals` returns the upcoming buses of any stop, even if it is not configured. It is useful in scripts and automations, and it only makes requests when you call it.
+## Acciones
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| stop_id | Yes | Bus stop number. |
-| lines | No | Lines to include. By default, all of them. |
-| config_entry_id | No | Account to use. Only needed if you have several. |
+### Consultar las llegadas de cualquier parada
+
+La acción `emt_madrid.get_arrivals` devuelve los próximos autobuses de cualquier parada, aunque no esté configurada. Es útil en scripts y automatizaciones, y solo hace consultas cuando la llamas.
+
+| Campo | Obligatorio | Descripción |
+|-------|-------------|-------------|
+| stop_id | Sí | Número de la parada. |
+| lines | No | Líneas que incluir. Por defecto, todas. |
+| config_entry_id | No | Cuenta que usar. Solo hace falta si tienes varias. |
 
 ```yaml
 script:
-  next_buses:
+  proximos_autobuses:
     sequence:
       - action: emt_madrid.get_arrivals
         data:
@@ -234,11 +210,11 @@ script:
             {% for bus in stop.arrivals %}
             {{ bus.line }}: {{ bus.minutes if bus.minutes is not none else "+45" }} min
             {% else %}
-            No buses at {{ stop.stop_name }}
+            No hay autobuses en {{ stop.stop_name }}
             {% endfor %}
 ```
 
-The response is sorted by arrival time. `minutes` is empty when the bus is so far that EMT does not estimate its arrival, and `arrivals` is an empty list when there are no buses:
+La respuesta está ordenada por hora de llegada. `minutes` está vacío cuando el autobús está tan lejos que la EMT no estima su llegada, y `arrivals` es una lista vacía cuando no hay autobuses:
 
 ```yaml
 stop_id: 72
@@ -250,101 +226,21 @@ arrivals:
     distance: 250
 ```
 
-### Example: look up any stop from your phone
+Para escribir el número de una parada en tu dashboard y ver sus próximos autobuses, sigue el ejemplo [consultar cualquier parada desde el móvil](https://github.com/fermartv/emt_madrid/blob/master/docs/examples.md#look-up-any-stop-from-your-phone) (en inglés).
 
-This example adds a card where you type the number of a stop, press a button and see its next buses.
+### Consultar las incidencias
 
-1. Create two helpers in **Settings > Devices & services > Helpers**: a **Number** called "Bus stop" (minimum 1, maximum 99999, step 1, shown as an input field) and a **Button** called "Check bus stop".
-2. Add this to your `configuration.yaml` and restart. Replace `72` with any stop that exists: it is only used to know whether EMT is answering when your stop fails.
+La acción `emt_madrid.get_incidents` devuelve las incidencias de cualquier línea, con su texto completo. Cada llamada hace una consulta.
 
-   ```yaml
-   template:
-     - triggers:
-         - trigger: state
-           entity_id: input_number.bus_stop
-           not_from: ["unavailable", "unknown"]
-         - trigger: state
-           entity_id: input_button.check_bus_stop
-           not_from: "unavailable"
-           not_to: ["unavailable", "unknown"]
-       actions:
-         - variables:
-             stop: null
-             known_stop: null
-         - action: emt_madrid.get_arrivals
-           data:
-             stop_id: "{{ states('input_number.bus_stop') | int }}"
-           response_variable: stop
-           continue_on_error: true
-         - if: "{{ stop is none }}"
-           then:
-             - action: emt_madrid.get_arrivals
-               data:
-                 stop_id: 72
-               response_variable: known_stop
-               continue_on_error: true
-       sensor:
-         - name: "Bus stop lookup"
-           unique_id: bus_stop_lookup
-           device_class: timestamp
-           state: "{{ now() }}"
-           attributes:
-             result: >
-               {{ 'ok' if stop is not none
-                  else 'stop_not_found' if known_stop is not none
-                  else 'no_answer' }}
-             stop_name: "{{ stop.stop_name if stop is not none else none }}"
-             arrivals: "{{ stop.arrivals if stop is not none else [] }}"
-   ```
-
-3. Add this card to your dashboard:
-
-   ```yaml
-   type: vertical-stack
-   cards:
-     - type: entities
-       entities:
-         - input_number.bus_stop
-         - input_button.check_bus_stop
-     - type: markdown
-       content: |
-         {% set lookup = 'sensor.bus_stop_lookup' %}
-         {% set result = state_attr(lookup, 'result') %}
-         {% if result == 'stop_not_found' %}
-         The stop does not exist.
-         {% elif result == 'no_answer' %}
-         EMT is not answering, try again.
-         {% elif result == 'ok' %}
-         **{{ state_attr(lookup, 'stop_name') }}** at {{ as_timestamp(states(lookup)) | timestamp_custom('%H:%M') }}
-         {% if state_attr(lookup, 'arrivals') %}
-         | Line | Destination | Minutes |
-         |:-----|:------------|--------:|
-         {% for bus in state_attr(lookup, 'arrivals') -%}
-         | {{ bus.line }} | {{ bus.destination }} | {{ bus.minutes if bus.minutes is not none else '+45' }} |
-         {% endfor %}
-         {% else %}
-         There are no upcoming buses.
-         {% endif %}
-         {% else %}
-         Type the number of a stop.
-         {% endif %}
-   ```
-
-The times are the ones of the moment you type the number. Press the button to update them.
-
-## Action: get the service alerts
-
-The action `emt_madrid.get_incidents` returns the alerts of any line, with their complete text. Each call makes a request.
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| lines | No | Lines to include. By default, all of them. |
-| status | No | `active` (default), `upcoming`, `finished`, `unknown` (the dates are missing or wrong) or `all`. |
-| config_entry_id | No | Account to use. Only needed if you have several. |
+| Campo | Obligatorio | Descripción |
+|-------|-------------|-------------|
+| lines | No | Líneas que incluir. Por defecto, todas. |
+| status | No | `active` (activas, por defecto), `upcoming` (futuras), `finished` (terminadas), `unknown` (con fechas erróneas o sin fechas) o `all` (todas). |
+| config_entry_id | No | Cuenta que usar. Solo hace falta si tienes varias. |
 
 ```yaml
 script:
-  upcoming_alerts:
+  incidencias_futuras:
     sequence:
       - action: emt_madrid.get_incidents
         data:
@@ -357,11 +253,11 @@ script:
             {% for incident in alerts.incidents %}
             {{ incident.start | as_datetime | as_local }}: {{ incident.title }}
             {% else %}
-            No upcoming alerts
+            No hay incidencias futuras
             {% endfor %}
 ```
 
-The response has the same details as the sensor, plus `status` and `description`. `incidents` is an empty list when there are no alerts:
+La respuesta tiene los mismos datos que el sensor, más `status` y `description`. `incidents` es una lista vacía cuando no hay incidencias:
 
 ```yaml
 incidents:
@@ -377,16 +273,25 @@ incidents:
     description: La parada 151 se traslada 30 metros.
 ```
 
-## Development
+## Ejemplos
 
-The project uses [uv](https://docs.astral.sh/uv/). To run the tests with a local copy of the [emt-madrid](https://github.com/fermartv/EMTMadrid) library in the folder next to this one:
+En la [página de ejemplos](https://github.com/fermartv/emt_madrid/blob/master/docs/examples.md) (en inglés) hay tarjetas y automatizaciones listas para copiar: un panel con todas las líneas de una parada, una vista para el móvil, avisos para salir de casa a tiempo o cuando quedan pocas bicis, y más.
 
-```bash
-uv run --with-editable ../EMTMadrid python -m pytest
-```
+## Instalación manual
 
-The tests need Python 3.14.2 or later. They run against the Home Assistant version of `pytest-homeassistant` in `pyproject.toml`: change it to test against another one.
+1. Abre, con la herramienta que prefieras, la carpeta de configuración de tu Home Assistant (donde está `configuration.yaml`).
+2. Si no hay una carpeta `custom_components`, créala.
+3. Dentro de `custom_components`, crea una carpeta llamada `emt_madrid`.
+4. Descarga _todos_ los ficheros de la carpeta `custom_components/emt_madrid/` de este repositorio.
+5. Copia los ficheros descargados en la carpeta que has creado.
+6. Reinicia Home Assistant.
+
+## Desarrollo
+
+Las instrucciones para ejecutar los tests están en la [versión en inglés](https://github.com/fermartv/emt_madrid/blob/master/README.en.md#development).
 
 ---
 
-If you find this integration useful, please give it a ⭐ on [GitHub](https://github.com/fermartv/emt_madrid).
+Gracias a [EMT Madrid MobilityLabs](https://mobilitylabs.emtmadrid.es/) por ofrecer los datos y la [documentación](https://apidocs.emtmadrid.es/).
+
+Si esta integración te resulta útil, dale una ⭐ en [GitHub](https://github.com/fermartv/emt_madrid).
